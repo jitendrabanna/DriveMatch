@@ -1,0 +1,247 @@
+{
+  "source": "D:\\DriveMatch-Design-Review-20261021\\output\\pdf\\DriveMatch_Technical_Specification.pdf",
+  "sha256": "76b43cf8318b6c95cae852665ba38544e025b065c58aa7da6e6d401dbd4f120a",
+  "version": "v0.1 / 21 October 2026",
+  "tests": [
+    {
+      "id": "T01",
+      "screen": "S01",
+      "expected": "Active demo staff logs in; branch list is server-scoped; revoked staff cannot resume.",
+      "page": 27
+    },
+    {
+      "id": "T02",
+      "screen": "S01/S03",
+      "expected": "Alter tenant, role or application ID in a request; server denies access without revealing another branch record.",
+      "page": 27
+    },
+    {
+      "id": "T03",
+      "screen": "S04",
+      "expected": "No consent selected: no simulated profile retrieval. Reject or withdraw remains visible and blocks dependent actions.",
+      "page": 27
+    },
+    {
+      "id": "T04",
+      "screen": "S05",
+      "expected": "Success, invalid code, expired challenge and locked challenge scenarios persist; retry countdown explains next action.",
+      "page": 27
+    },
+    {
+      "id": "T05",
+      "screen": "S05",
+      "expected": "Reused or superseded OTP cannot verify; successful mobile simulation never implies identity completion.",
+      "page": 27
+    },
+    {
+      "id": "T06",
+      "screen": "S06",
+      "expected": "Scenario prefill and staff edits preserve provenance; missing income stays unknown, not zero.",
+      "page": 27
+    },
+    {
+      "id": "T07",
+      "screen": "S03/S04",
+      "expected": "Same customer starts two purchases; distinct application IDs/quotes/references and no automatic merge.",
+      "page": 27
+    },
+    {
+      "id": "T08",
+      "screen": "S07",
+      "expected": "Inactive brand/variant, expired or wrong-branch price cannot produce a current usable quote.",
+      "page": 27
+    },
+    {
+      "id": "T09",
+      "screen": "S07",
+      "expected": "Price components sum exactly; discounts cannot make total negative; saving preserves original quote versions.",
+      "page": 27
+    },
+    {
+      "id": "T10",
+      "screen": "S08",
+      "expected": "Principal + down payment = approved on-road total; invalid decimals, negative/overflow and unsupported tenure denied.",
+      "page": 27
+    },
+    {
+      "id": "T11",
+      "screen": "S08",
+      "expected": "Zero-interest boundary and final rounded instalment match Decimal schedule; fee null differs from zero.",
+      "page": 28
+    },
+    {
+      "id": "T12",
+      "screen": "S08",
+      "expected": "Changing profile/quote/loan invalidates old result hash; expiry or replaced policy blocks stale selection.",
+      "page": 28
+    },
+    {
+      "id": "T13",
+      "screen": "S08",
+      "expected": "Unavailable/ineligible/review-required lenders remain visible; never turn a scenario into a sanction.",
+      "page": 28
+    },
+    {
+      "id": "T14",
+      "screen": "S08",
+      "expected": "Double-click Select returns one selection operation, one permanent DM reference and one checklist revision.",
+      "page": 28
+    },
+    {
+      "id": "T15",
+      "screen": "S09",
+      "expected": "Persisted upload survives refresh; interrupted/repeated finalize creates exactly one version for the upload key.",
+      "page": 28
+    },
+    {
+      "id": "T16",
+      "screen": "S09",
+      "expected": "Fake MIME, traversal filename, malformed PDF, over-size/page limit and infected test file are rejected/quarantined.",
+      "page": 28
+    },
+    {
+      "id": "T17",
+      "screen": "S09",
+      "expected": "Scanner unavailable/stale: not clean; no preview, OCR or outbound inclusion before safe verdict.",
+      "page": 28
+    },
+    {
+      "id": "T18",
+      "screen": "S10",
+      "expected": "OCR source fields remain immutable; unknown confidence/bounds stay null; correction stores actor and reason.",
+      "page": 28
+    },
+    {
+      "id": "T19",
+      "screen": "S10",
+      "expected": "Ambiguous ref or other customer match cannot synchronize; confirmed binding is exact version + purchase.",
+      "page": 28
+    },
+    {
+      "id": "T20",
+      "screen": "S10/S11",
+      "expected": "Replace file: prior review/match/share permission cannot approve new version. Required review enforces D07.",
+      "page": 28
+    },
+    {
+      "id": "T21",
+      "screen": "S11",
+      "expected": "Missing mandatory document, expired result or wrong-bank permission blocks submit with actionable field links.",
+      "page": 29
+    },
+    {
+      "id": "T22",
+      "screen": "S11",
+      "expected": "Duplicate Submit, two tabs and refreshed response produce one snapshot/event and exactly two destination records.",
+      "page": 29
+    },
+    {
+      "id": "T23",
+      "screen": "S12",
+      "expected": "CRM fails/bank succeeds: retry CRM only; inverse scenario is equally independent.",
+      "page": 29
+    },
+    {
+      "id": "T24",
+      "screen": "S12",
+      "expected": "Timeout after simulated acceptance stays uncertain; stable key and local receipt lookup prevent duplicates.",
+      "page": 29
+    },
+    {
+      "id": "T25",
+      "screen": "S12/S13",
+      "expected": "Technical accepted/sent/pending are not sanction/disbursement. No callback or bank-decision UI exists.",
+      "page": 29
+    },
+    {
+      "id": "T26",
+      "screen": "S13",
+      "expected": "Old submitted snapshot unchanged by profile/price/rule edits; post-submit mutation is blocked.",
+      "page": 29
+    },
+    {
+      "id": "T27",
+      "screen": "S09/S13",
+      "expected": "Cross-tenant, expired-session and unauthorized file resolver/download access denied.",
+      "page": 29
+    },
+    {
+      "id": "T28",
+      "screen": "All",
+      "expected": "Logout clears session and sensitive client state; back navigation cannot recover data; CSRF/XSS payloads rejected.",
+      "page": 29
+    },
+    {
+      "id": "T29",
+      "screen": "All",
+      "expected": "Refresh/resume uses saved server state; offline never silently submits; draft conflict reports newer row version.",
+      "page": 29
+    },
+    {
+      "id": "T30",
+      "screen": "All",
+      "expected": "Desktop and tablet complete identical journey; keyboard/focus/errors accessible; costs/actions visible at narrow width.",
+      "page": 29
+    },
+    {
+      "id": "T31",
+      "screen": "S09",
+      "expected": "Physical device camera permission/rotation/capture/file fallback/stream cleanup tested only on named actual device.",
+      "page": 30
+    },
+    {
+      "id": "T32",
+      "screen": "All",
+      "expected": "Application restart preserves data/files/job states; restore reconciles hashes and completed destinations without replay.",
+      "page": 30
+    },
+    {
+      "id": "T33",
+      "screen": "S02/S03",
+      "expected": "Dashboard and list counts match same scoped database cohort; no UI hard-coded customers/offers/statistics.",
+      "page": 30
+    },
+    {
+      "id": "T34",
+      "screen": "Worker",
+      "expected": "Simulation rejects production hosts, credentials, dataset mismatch and synthetic-to-real transfer; no fallback.",
+      "page": 30
+    },
+    {
+      "id": "T35",
+      "screen": "Worker",
+      "expected": "Crash/expired lease and retry exhaustion preserve attempts; successful destination never reset.",
+      "page": 30
+    },
+    {
+      "id": "T36",
+      "screen": "Audit",
+      "expected": "Canary secrets/OTP/document contents absent from logs; audit records redacted and actor-scoped.",
+      "page": 30
+    },
+    {
+      "id": "T37",
+      "screen": "Seeds",
+      "expected": "Repeat same seed version without duplicating masters or deleting user-created demo applications.",
+      "page": 30
+    },
+    {
+      "id": "T38",
+      "screen": "Consent",
+      "expected": "Withdraw while queued: unsent sharing blocked; already copied data not claimed deleted.",
+      "page": 30
+    },
+    {
+      "id": "T39",
+      "screen": "Validation",
+      "expected": "Readable messages replace generic Bad Request; branch change/session expiry retain only authorized saved work.",
+      "page": 30
+    },
+    {
+      "id": "T40",
+      "screen": "Setup",
+      "expected": "One canonical URL works after documented start; another port cannot point to an unexplained second demo.",
+      "page": 30
+    }
+  ]
+}

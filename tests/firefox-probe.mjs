@@ -1,0 +1,5 @@
+import {firefox} from '@playwright/test';import fs from 'node:fs';
+let browser;const result={at:new Date().toISOString(),kind:'Host browser-launch probe only; not journey or physical-device acceptance'};
+try{browser=await firefox.launch({headless:true,timeout:20000});const page=await browser.newPage();await page.setContent('<title>DriveMatch isolated browser probe</title>');if(await page.title()!=='DriveMatch isolated browser probe')throw Error('Unexpected blank-page result');Object.assign(result,{status:'PASS',next:'Run the real Firefox journey suite before changing T30 acceptance.'});}
+catch(e){Object.assign(result,{status:'BLOCKED',reason:String(e.message).split('Call log:')[0].trim().slice(0,350),next:'Repair the installed Windows Firefox/Playwright host runtime, then rerun launch and all required journeys. No system runtime was installed by this probe.'});}
+finally{if(browser)await browser.close();fs.writeFileSync('test-results/firefox-probe.json',JSON.stringify(result,null,2));console.log('Firefox launch probe: '+result.status);}

@@ -1,0 +1,7 @@
+{
+  "code": "DOCUMENT_RECIPIENTS", "version": 2, "classification": "SYNTHETIC_ONLY",
+  "policies": [
+    {"target":"CRM","fields":["reference","customer.code","customer.name","customer.contact","vehicle.brand","vehicle.model","vehicle.variant","vehicle.colour","vehicle.version","vehicle.ex_showroom","vehicle.registration","vehicle.insurance","vehicle.accessories","vehicle.other_charges","vehicle.discount","vehicle.on_road_total","vehicle.source","vehicle.valid_until","loan.principal","loan.downPayment","loan.tenure","selectedBank.name","selectedBank.terms","selectedBank.rate","selectedBank.emi","selectedBank.fee","selectedBank.tax","selectedBank.total"],"documentTypes":["BOOKING","TOKEN"]},
+    {"target":"BANK","fields":["reference","customer.code","customer.name","customer.contact","dealer.code","dealer.name","dealer.branch","dealer.city","dealer.state","vehicle.brand","vehicle.model","vehicle.variant","vehicle.colour","vehicle.version","vehicle.ex_showroom","vehicle.registration","vehicle.insurance","vehicle.accessories","vehicle.other_charges","vehicle.discount","vehicle.on_road_total","vehicle.source","vehicle.valid_until","loan.principal","loan.downPayment","loan.tenure","selectedBank.name","selectedBank.terms","selectedBank.rate","selectedBank.emi","selectedBank.fee","selectedBank.tax","selectedBank.total","financialSummary.netIncome","financialSummary.otherIncome","financialSummary.totalExistingEmi","financialSummary.otherObligations","financialSummary.score","financialSummary.source"],"documentTypes":["APPLICATION"]}
+  ]
+}

@@ -7,3 +7,8 @@ playwright-report/
 reference-review/
 *.tsbuildinfo
 .env
+.env.*
+!.env.example
+*.key
+*.pfx
+*.p12

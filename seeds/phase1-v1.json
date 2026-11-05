@@ -1,0 +1,1503 @@
+{
+  "formatVersion": 1,
+  "code": "PHASE1",
+  "version": 1,
+  "classification": "SYNTHETIC_ONLY",
+  "records": [
+    {
+      "table": "permissions",
+      "key": "purchase.read",
+      "values": {
+        "code": "purchase.read",
+        "module": "purchase",
+        "action": "read"
+      }
+    },
+    {
+      "table": "role_permissions",
+      "key": "rppurchase.read",
+      "values": {
+        "role_id": "@id:-role",
+        "permission_id": "@id:purchase.read"
+      }
+    },
+    {
+      "table": "permissions",
+      "key": "purchase.write",
+      "values": {
+        "code": "purchase.write",
+        "module": "purchase",
+        "action": "write"
+      }
+    },
+    {
+      "table": "role_permissions",
+      "key": "rppurchase.write",
+      "values": {
+        "role_id": "@id:-role",
+        "permission_id": "@id:purchase.write"
+      }
+    },
+    {
+      "table": "permissions",
+      "key": "document.read",
+      "values": {
+        "code": "document.read",
+        "module": "document",
+        "action": "read"
+      }
+    },
+    {
+      "table": "role_permissions",
+      "key": "rpdocument.read",
+      "values": {
+        "role_id": "@id:-role",
+        "permission_id": "@id:document.read"
+      }
+    },
+    {
+      "table": "permissions",
+      "key": "document.review",
+      "values": {
+        "code": "document.review",
+        "module": "document",
+        "action": "review"
+      }
+    },
+    {
+      "table": "role_permissions",
+      "key": "rpdocument.review",
+      "values": {
+        "role_id": "@id:-role",
+        "permission_id": "@id:document.review"
+      }
+    },
+    {
+      "table": "permissions",
+      "key": "submission.send",
+      "values": {
+        "code": "submission.send",
+        "module": "submission",
+        "action": "send"
+      }
+    },
+    {
+      "table": "role_permissions",
+      "key": "rpsubmission.send",
+      "values": {
+        "role_id": "@id:-role",
+        "permission_id": "@id:submission.send"
+      }
+    },
+    {
+      "table": "simulation_datasets",
+      "key": "-dataset",
+      "values": {
+        "code": "PHASE1",
+        "name": "Fictional showroom scenarios",
+        "version": 1,
+        "description": "No real people, prices or providers."
+      }
+    },
+    {
+      "table": "simulation_settings",
+      "key": "-settings",
+      "values": {
+        "branch_id": "@id:-main",
+        "dataset_id": "@id:-dataset",
+        "otp_enabled": true,
+        "identity_enabled": true,
+        "eligibility_enabled": true,
+        "offer_enabled": true,
+        "outbound_mode": "LOCAL_SIMULATOR",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC01",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC01",
+        "synthetic_key": "DEMO-ID-001",
+        "full_name": "Asha Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-001",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "SUCCESS",
+        "expected_eligibility": "MATCH",
+        "reason": "Successful comparison",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC02",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC02",
+        "synthetic_key": "DEMO-ID-002",
+        "full_name": "Bela Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-002",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "FAIL",
+        "expected_eligibility": "MATCH",
+        "reason": "Verification failure",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC03",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC03",
+        "synthetic_key": "DEMO-ID-003",
+        "full_name": "Chitra Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-003",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "SUCCESS",
+        "expected_eligibility": "INELIGIBLE",
+        "reason": "No eligible offers",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC04",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC04",
+        "synthetic_key": "DEMO-ID-004",
+        "full_name": "Dev Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-004",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "SUCCESS",
+        "expected_eligibility": "MATCH",
+        "reason": "Missing documents",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC05",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC05",
+        "synthetic_key": "DEMO-ID-005",
+        "full_name": "Esha Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-005",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "SUCCESS",
+        "expected_eligibility": "MATCH",
+        "reason": "CRM fails; bank succeeds",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC05B",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC05B",
+        "synthetic_key": "DEMO-ID-006",
+        "full_name": "Farah Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-006",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "SUCCESS",
+        "expected_eligibility": "MATCH",
+        "reason": "Bank fails; CRM succeeds",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC06",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC06",
+        "synthetic_key": "DEMO-ID-007",
+        "full_name": "Gita Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-007",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "SUCCESS",
+        "expected_eligibility": "MATCH",
+        "reason": "Acceptance then timeout",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC07",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC07",
+        "synthetic_key": "DEMO-ID-008",
+        "full_name": "Hari Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-008",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "SUCCESS",
+        "expected_eligibility": "MATCH",
+        "reason": "Same customer; two purchases",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC08",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC08",
+        "synthetic_key": "DEMO-ID-009",
+        "full_name": "Isha Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-009",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "SUCCESS",
+        "expected_eligibility": "MATCH",
+        "reason": "Edit and stale evaluation",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC09",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC09",
+        "synthetic_key": "DEMO-ID-010",
+        "full_name": "Jai Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-010",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "SUCCESS",
+        "expected_eligibility": "MATCH",
+        "reason": "Access boundary checks",
+        "version": 1
+      }
+    },
+    {
+      "table": "simulation_customer_profiles",
+      "key": "SC10",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "scenario_code": "SC10",
+        "synthetic_key": "DEMO-ID-011",
+        "full_name": "Kiran Demo",
+        "date_of_birth": "1990-01-01",
+        "mobile_alias": "DEMO-MOB-011",
+        "employment_type": "SALARIED",
+        "net_income": "80000.00",
+        "other_income": "0.00",
+        "total_existing_emi": "10000.00",
+        "other_obligations": "2000.00",
+        "score": 760,
+        "expected_verification": "SUCCESS",
+        "expected_eligibility": "MATCH",
+        "reason": "Bank B missing fee",
+        "version": 1
+      }
+    },
+    {
+      "table": "consent_templates",
+      "key": "PROFILE",
+      "values": {
+        "purpose": "PROFILE",
+        "notice_version": "demo-en-1",
+        "language": "en",
+        "notice_text": "I agree to retrieve a fictional profile for this purchase. This same-device role-play is not real identity verification.",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        }
+      }
+    },
+    {
+      "table": "consent_templates",
+      "key": "DEALER_SHARE",
+      "values": {
+        "purpose": "DEALER_SHARE",
+        "notice_version": "demo-en-1",
+        "language": "en",
+        "notice_text": "I agree to share this purchase, basic contact, vehicle and loan details, booking form and token receipt with the dealer CRM simulator. Income and score are excluded.",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        }
+      }
+    },
+    {
+      "table": "consent_templates",
+      "key": "BANK_SHARE",
+      "values": {
+        "purpose": "BANK_SHARE",
+        "notice_version": "demo-en-1",
+        "language": "en",
+        "notice_text": "I agree to share this purchase, aggregate financial summary, selected terms and application form with the selected Demo Bank simulator.",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        }
+      }
+    },
+    {
+      "table": "vehicle_brands",
+      "key": "brand0",
+      "values": {
+        "code": "DEMO-B0",
+        "name": "Demo Aurora"
+      }
+    },
+    {
+      "table": "dealer_brand_mappings",
+      "key": "brandmap0",
+      "values": {
+        "branch_id": "@id:-main",
+        "brand_id": "@id:brand0"
+      }
+    },
+    {
+      "table": "vehicle_models",
+      "key": "model0",
+      "values": {
+        "brand_id": "@id:brand0",
+        "code": "DEMO-M0",
+        "name": "City",
+        "category": "Passenger vehicle"
+      }
+    },
+    {
+      "table": "vehicle_variants",
+      "key": "variant0",
+      "values": {
+        "model_id": "@id:model0",
+        "code": "DEMO-V0",
+        "name": "Comfort",
+        "fuel": "Petrol",
+        "transmission": "Manual",
+        "seats": 5,
+        "model_year": 2026
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "price0",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:variant0",
+        "version": 1,
+        "colour": "Blue",
+        "ex_showroom": "720000.00",
+        "registration": "60000.00",
+        "insurance": "30000.00",
+        "accessories": "10000.00",
+        "other_charges": "5000.00",
+        "discount": "5000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · fixture v1"
+      }
+    },
+    {
+      "table": "vehicle_brands",
+      "key": "brand1",
+      "values": {
+        "code": "DEMO-B1",
+        "name": "Demo Meridian"
+      }
+    },
+    {
+      "table": "dealer_brand_mappings",
+      "key": "brandmap1",
+      "values": {
+        "branch_id": "@id:-main",
+        "brand_id": "@id:brand1"
+      }
+    },
+    {
+      "table": "vehicle_models",
+      "key": "model1",
+      "values": {
+        "brand_id": "@id:brand1",
+        "code": "DEMO-M1",
+        "name": "Tourer",
+        "category": "Passenger vehicle"
+      }
+    },
+    {
+      "table": "vehicle_variants",
+      "key": "variant1",
+      "values": {
+        "model_id": "@id:model1",
+        "code": "DEMO-V1",
+        "name": "Comfort",
+        "fuel": "Petrol",
+        "transmission": "Manual",
+        "seats": 5,
+        "model_year": 2026
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "price1",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:variant1",
+        "version": 1,
+        "colour": "Silver",
+        "ex_showroom": "920000.00",
+        "registration": "60000.00",
+        "insurance": "30000.00",
+        "accessories": "10000.00",
+        "other_charges": "5000.00",
+        "discount": "5000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · fixture v1"
+      }
+    },
+    {
+      "table": "banks",
+      "key": "A",
+      "values": {
+        "code": "DEMO-A",
+        "name": "Demo Bank A"
+      }
+    },
+    {
+      "table": "dealer_bank_participations",
+      "key": "participationA",
+      "values": {
+        "branch_id": "@id:-main",
+        "bank_id": "@id:A",
+        "partner_code": "SIM-A",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        }
+      }
+    },
+    {
+      "table": "bank_offers",
+      "key": "offerA",
+      "values": {
+        "bank_id": "@id:A",
+        "code": "DEMO-OFFER-A",
+        "name": "Illustrative fixed finance",
+        "version": 1,
+        "source": "SIMULATED",
+        "rate_type": "FIXED_NOMINAL_ANNUAL",
+        "repayment_method": "MONTHLY_REDUCING_BALANCE",
+        "annual_rate": "8.20",
+        "min_loan": "100000.00",
+        "max_loan": "2000000.00",
+        "min_tenure": 12,
+        "max_tenure": 84,
+        "max_ltv": "90.00",
+        "fee_type": "UPFRONT_FIXED",
+        "fee_value": "2000.00",
+        "tax_rate": "18.00",
+        "terms_key": "demo-terms-v1",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        }
+      }
+    },
+    {
+      "table": "bank_offer_scopes",
+      "key": "scopeA",
+      "values": {
+        "offer_id": "@id:offerA",
+        "participation_id": "@id:participationA",
+        "employment_type": "SALARIED",
+        "available": true
+      }
+    },
+    {
+      "table": "simulation_bank_offers",
+      "key": "simofferA",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "offer_scope_id": "@id:scopeA",
+        "available": true,
+        "delay_ms": 500,
+        "reason_override": null,
+        "version": 1
+      }
+    },
+    {
+      "table": "eligibility_rule_sets",
+      "key": "rulesA",
+      "values": {
+        "bank_id": "@id:A",
+        "code": "DEMO-RULES-A",
+        "name": "Illustrative affordability",
+        "version": 1,
+        "policy": "DEMO",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "publication_status": "PUBLISHED"
+      }
+    },
+    {
+      "table": "eligibility_rules",
+      "key": "incomeA",
+      "values": {
+        "rule_set_id": "@id:rulesA",
+        "code": "INCOME",
+        "input_attribute": "net_income",
+        "operator": "GTE",
+        "expected_value": "30000",
+        "reason": "Minimum illustrative income INR 30,000",
+        "severity": "BLOCK",
+        "sort_order": 1
+      }
+    },
+    {
+      "table": "banks",
+      "key": "B",
+      "values": {
+        "code": "DEMO-B",
+        "name": "Demo Bank B"
+      }
+    },
+    {
+      "table": "dealer_bank_participations",
+      "key": "participationB",
+      "values": {
+        "branch_id": "@id:-main",
+        "bank_id": "@id:B",
+        "partner_code": "SIM-B",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        }
+      }
+    },
+    {
+      "table": "bank_offers",
+      "key": "offerB",
+      "values": {
+        "bank_id": "@id:B",
+        "code": "DEMO-OFFER-B",
+        "name": "Illustrative fixed finance",
+        "version": 1,
+        "source": "SIMULATED",
+        "rate_type": "FIXED_NOMINAL_ANNUAL",
+        "repayment_method": "MONTHLY_REDUCING_BALANCE",
+        "annual_rate": "8.60",
+        "min_loan": "100000.00",
+        "max_loan": "2000000.00",
+        "min_tenure": 12,
+        "max_tenure": 84,
+        "max_ltv": "90.00",
+        "fee_type": "UPFRONT_FIXED",
+        "fee_value": "1500.00",
+        "tax_rate": "18.00",
+        "terms_key": "demo-terms-v1",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        }
+      }
+    },
+    {
+      "table": "bank_offer_scopes",
+      "key": "scopeB",
+      "values": {
+        "offer_id": "@id:offerB",
+        "participation_id": "@id:participationB",
+        "employment_type": "SALARIED",
+        "available": true
+      }
+    },
+    {
+      "table": "simulation_bank_offers",
+      "key": "simofferB",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "offer_scope_id": "@id:scopeB",
+        "available": true,
+        "delay_ms": 500,
+        "reason_override": null,
+        "version": 1
+      }
+    },
+    {
+      "table": "eligibility_rule_sets",
+      "key": "rulesB",
+      "values": {
+        "bank_id": "@id:B",
+        "code": "DEMO-RULES-B",
+        "name": "Illustrative affordability",
+        "version": 1,
+        "policy": "DEMO",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "publication_status": "PUBLISHED"
+      }
+    },
+    {
+      "table": "eligibility_rules",
+      "key": "incomeB",
+      "values": {
+        "rule_set_id": "@id:rulesB",
+        "code": "INCOME",
+        "input_attribute": "net_income",
+        "operator": "GTE",
+        "expected_value": "30000",
+        "reason": "Minimum illustrative income INR 30,000",
+        "severity": "BLOCK",
+        "sort_order": 1
+      }
+    },
+    {
+      "table": "banks",
+      "key": "C",
+      "values": {
+        "code": "DEMO-C",
+        "name": "Demo Bank C"
+      }
+    },
+    {
+      "table": "dealer_bank_participations",
+      "key": "participationC",
+      "values": {
+        "branch_id": "@id:-main",
+        "bank_id": "@id:C",
+        "partner_code": "SIM-C",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        }
+      }
+    },
+    {
+      "table": "bank_offers",
+      "key": "offerC",
+      "values": {
+        "bank_id": "@id:C",
+        "code": "DEMO-OFFER-C",
+        "name": "Illustrative fixed finance",
+        "version": 1,
+        "source": "SIMULATED",
+        "rate_type": "FIXED_NOMINAL_ANNUAL",
+        "repayment_method": "MONTHLY_REDUCING_BALANCE",
+        "annual_rate": "9.00",
+        "min_loan": "100000.00",
+        "max_loan": "2000000.00",
+        "min_tenure": 12,
+        "max_tenure": 84,
+        "max_ltv": "90.00",
+        "fee_type": "UPFRONT_FIXED",
+        "fee_value": "2000.00",
+        "tax_rate": "18.00",
+        "terms_key": "demo-terms-v1",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        }
+      }
+    },
+    {
+      "table": "bank_offer_scopes",
+      "key": "scopeC",
+      "values": {
+        "offer_id": "@id:offerC",
+        "participation_id": "@id:participationC",
+        "employment_type": "SALARIED",
+        "available": false
+      }
+    },
+    {
+      "table": "simulation_bank_offers",
+      "key": "simofferC",
+      "values": {
+        "dataset_id": "@id:-dataset",
+        "offer_scope_id": "@id:scopeC",
+        "available": false,
+        "delay_ms": 500,
+        "reason_override": "Demo provider unavailable",
+        "version": 1
+      }
+    },
+    {
+      "table": "eligibility_rule_sets",
+      "key": "rulesC",
+      "values": {
+        "bank_id": "@id:C",
+        "code": "DEMO-RULES-C",
+        "name": "Illustrative affordability",
+        "version": 1,
+        "policy": "DEMO",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "publication_status": "PUBLISHED"
+      }
+    },
+    {
+      "table": "eligibility_rules",
+      "key": "incomeC",
+      "values": {
+        "rule_set_id": "@id:rulesC",
+        "code": "INCOME",
+        "input_attribute": "net_income",
+        "operator": "GTE",
+        "expected_value": "30000",
+        "reason": "Minimum illustrative income INR 30,000",
+        "severity": "BLOCK",
+        "sort_order": 1
+      }
+    },
+    {
+      "table": "document_types",
+      "key": "BOOKING",
+      "values": {
+        "code": "BOOKING",
+        "name": "Booking form",
+        "description": "Watermarked synthetic specimen",
+        "allowed_types": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ],
+        "max_megabytes": 10,
+        "review_required": true,
+        "recipient": "CRM"
+      }
+    },
+    {
+      "table": "document_checklist_rules",
+      "key": "checkBOOKING",
+      "values": {
+        "document_type_id": "@id:BOOKING",
+        "purpose": "NEW_VEHICLE",
+        "version": 1,
+        "mandatory": true,
+        "min_count": 1
+      }
+    },
+    {
+      "table": "ocr_rule_sets",
+      "key": "ocrBOOKING",
+      "values": {
+        "document_type_id": "@id:BOOKING",
+        "version": 1,
+        "template_code": "DEMO-FIXTURE-1",
+        "extraction_rules": "{\"mode\":\"SHA256_FIXTURE\"}",
+        "matching_rules": "{\"critical\":[\"reference\",\"customer\",\"amount\"]}"
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "BOOKINGreference",
+      "values": {
+        "rule_set_id": "@id:ocrBOOKING",
+        "code": "reference",
+        "name": "reference",
+        "data_type": "TEXT",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 0
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "BOOKINGcustomer",
+      "values": {
+        "rule_set_id": "@id:ocrBOOKING",
+        "code": "customer",
+        "name": "customer",
+        "data_type": "TEXT",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 1
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "BOOKINGamount",
+      "values": {
+        "rule_set_id": "@id:ocrBOOKING",
+        "code": "amount",
+        "name": "amount",
+        "data_type": "DECIMAL",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 2
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "BOOKINGdate",
+      "values": {
+        "rule_set_id": "@id:ocrBOOKING",
+        "code": "date",
+        "name": "date",
+        "data_type": "TEXT",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 3
+      }
+    },
+    {
+      "table": "document_types",
+      "key": "TOKEN",
+      "values": {
+        "code": "TOKEN",
+        "name": "Token receipt",
+        "description": "Watermarked synthetic specimen",
+        "allowed_types": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ],
+        "max_megabytes": 10,
+        "review_required": true,
+        "recipient": "CRM"
+      }
+    },
+    {
+      "table": "document_checklist_rules",
+      "key": "checkTOKEN",
+      "values": {
+        "document_type_id": "@id:TOKEN",
+        "purpose": "NEW_VEHICLE",
+        "version": 1,
+        "mandatory": true,
+        "min_count": 1
+      }
+    },
+    {
+      "table": "ocr_rule_sets",
+      "key": "ocrTOKEN",
+      "values": {
+        "document_type_id": "@id:TOKEN",
+        "version": 1,
+        "template_code": "DEMO-FIXTURE-1",
+        "extraction_rules": "{\"mode\":\"SHA256_FIXTURE\"}",
+        "matching_rules": "{\"critical\":[\"reference\",\"customer\",\"amount\"]}"
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "TOKENreference",
+      "values": {
+        "rule_set_id": "@id:ocrTOKEN",
+        "code": "reference",
+        "name": "reference",
+        "data_type": "TEXT",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 0
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "TOKENcustomer",
+      "values": {
+        "rule_set_id": "@id:ocrTOKEN",
+        "code": "customer",
+        "name": "customer",
+        "data_type": "TEXT",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 1
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "TOKENamount",
+      "values": {
+        "rule_set_id": "@id:ocrTOKEN",
+        "code": "amount",
+        "name": "amount",
+        "data_type": "DECIMAL",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 2
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "TOKENdate",
+      "values": {
+        "rule_set_id": "@id:ocrTOKEN",
+        "code": "date",
+        "name": "date",
+        "data_type": "TEXT",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 3
+      }
+    },
+    {
+      "table": "document_types",
+      "key": "APPLICATION",
+      "values": {
+        "code": "APPLICATION",
+        "name": "Application form",
+        "description": "Watermarked synthetic specimen",
+        "allowed_types": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ],
+        "max_megabytes": 10,
+        "review_required": true,
+        "recipient": "BANK"
+      }
+    },
+    {
+      "table": "document_checklist_rules",
+      "key": "checkAPPLICATION",
+      "values": {
+        "document_type_id": "@id:APPLICATION",
+        "purpose": "NEW_VEHICLE",
+        "version": 1,
+        "mandatory": true,
+        "min_count": 1
+      }
+    },
+    {
+      "table": "ocr_rule_sets",
+      "key": "ocrAPPLICATION",
+      "values": {
+        "document_type_id": "@id:APPLICATION",
+        "version": 1,
+        "template_code": "DEMO-FIXTURE-1",
+        "extraction_rules": "{\"mode\":\"SHA256_FIXTURE\"}",
+        "matching_rules": "{\"critical\":[\"reference\",\"customer\",\"amount\"]}"
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "APPLICATIONreference",
+      "values": {
+        "rule_set_id": "@id:ocrAPPLICATION",
+        "code": "reference",
+        "name": "reference",
+        "data_type": "TEXT",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 0
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "APPLICATIONcustomer",
+      "values": {
+        "rule_set_id": "@id:ocrAPPLICATION",
+        "code": "customer",
+        "name": "customer",
+        "data_type": "TEXT",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 1
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "APPLICATIONamount",
+      "values": {
+        "rule_set_id": "@id:ocrAPPLICATION",
+        "code": "amount",
+        "name": "amount",
+        "data_type": "DECIMAL",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 2
+      }
+    },
+    {
+      "table": "ocr_field_definitions",
+      "key": "APPLICATIONdate",
+      "values": {
+        "rule_set_id": "@id:ocrAPPLICATION",
+        "code": "date",
+        "name": "date",
+        "data_type": "TEXT",
+        "required": true,
+        "sensitive": true,
+        "sort_order": 3
+      }
+    },
+    {
+      "table": "integration_endpoints",
+      "key": "CRM",
+      "values": {
+        "code": "LOCAL-CRM",
+        "config_version": 1,
+        "target": "CRM",
+        "branch_id": "@id:-main",
+        "operation": "CREATE",
+        "url": "simulator://crm",
+        "http_method": "LOCAL",
+        "auth_type": "NONE_LOCAL_ONLY",
+        "timeout_ms": 5000,
+        "max_retry": 3,
+        "retry_policy": "{\"delaysSeconds\":[5,30],\"jitterMaxMs\":500}",
+        "environment": "DEMO"
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "CRMreference",
+      "values": {
+        "endpoint_id": "@id:CRM",
+        "source_path": "reference",
+        "destination_path": "reference",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 0
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "CRMcustomer",
+      "values": {
+        "endpoint_id": "@id:CRM",
+        "source_path": "customer",
+        "destination_path": "customer",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 1
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "CRMvehicle",
+      "values": {
+        "endpoint_id": "@id:CRM",
+        "source_path": "vehicle",
+        "destination_path": "vehicle",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 2
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "CRMloan",
+      "values": {
+        "endpoint_id": "@id:CRM",
+        "source_path": "loan",
+        "destination_path": "loan",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 3
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "CRMselectedBank",
+      "values": {
+        "endpoint_id": "@id:CRM",
+        "source_path": "selectedBank",
+        "destination_path": "selectedBank",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 4
+      }
+    },
+    {
+      "table": "integration_endpoints",
+      "key": "BANK",
+      "values": {
+        "code": "LOCAL-BANK",
+        "config_version": 1,
+        "target": "BANK",
+        "branch_id": "@id:-main",
+        "operation": "CREATE",
+        "url": "simulator://bank",
+        "http_method": "LOCAL",
+        "auth_type": "NONE_LOCAL_ONLY",
+        "timeout_ms": 5000,
+        "max_retry": 3,
+        "retry_policy": "{\"delaysSeconds\":[5,30],\"jitterMaxMs\":500}",
+        "environment": "DEMO"
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "BANKreference",
+      "values": {
+        "endpoint_id": "@id:BANK",
+        "source_path": "reference",
+        "destination_path": "reference",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 0
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "BANKcustomer",
+      "values": {
+        "endpoint_id": "@id:BANK",
+        "source_path": "customer",
+        "destination_path": "customer",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 1
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "BANKvehicle",
+      "values": {
+        "endpoint_id": "@id:BANK",
+        "source_path": "vehicle",
+        "destination_path": "vehicle",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 2
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "BANKloan",
+      "values": {
+        "endpoint_id": "@id:BANK",
+        "source_path": "loan",
+        "destination_path": "loan",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 3
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "BANKselectedBank",
+      "values": {
+        "endpoint_id": "@id:BANK",
+        "source_path": "selectedBank",
+        "destination_path": "selectedBank",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 4
+      }
+    },
+    {
+      "table": "integration_field_mappings",
+      "key": "BANKfinancialSummary",
+      "values": {
+        "endpoint_id": "@id:BANK",
+        "source_path": "financialSummary",
+        "destination_path": "financialSummary",
+        "data_type": "OBJECT",
+        "transform_code": "ALLOWLIST_COPY",
+        "required": true,
+        "sort_order": 5
+      }
+    },
+    {
+      "table": "application_statuses",
+      "key": "DRAFT",
+      "values": {
+        "code": "DRAFT",
+        "name": "DRAFT",
+        "sort_order": 0,
+        "terminal": false
+      }
+    },
+    {
+      "table": "application_statuses",
+      "key": "VERIFIED",
+      "values": {
+        "code": "VERIFIED",
+        "name": "VERIFIED",
+        "sort_order": 1,
+        "terminal": false
+      }
+    },
+    {
+      "table": "application_statuses",
+      "key": "PROFILE_READY",
+      "values": {
+        "code": "PROFILE_READY",
+        "name": "PROFILE_READY",
+        "sort_order": 2,
+        "terminal": false
+      }
+    },
+    {
+      "table": "application_statuses",
+      "key": "QUOTED",
+      "values": {
+        "code": "QUOTED",
+        "name": "QUOTED",
+        "sort_order": 3,
+        "terminal": false
+      }
+    },
+    {
+      "table": "application_statuses",
+      "key": "LEAD_CREATED",
+      "values": {
+        "code": "LEAD_CREATED",
+        "name": "LEAD_CREATED",
+        "sort_order": 4,
+        "terminal": false
+      }
+    },
+    {
+      "table": "application_statuses",
+      "key": "SUBMITTED",
+      "values": {
+        "code": "SUBMITTED",
+        "name": "SUBMITTED",
+        "sort_order": 5,
+        "terminal": true
+      }
+    },
+    {
+      "table": "application_statuses",
+      "key": "WITHDRAWN",
+      "values": {
+        "code": "WITHDRAWN",
+        "name": "WITHDRAWN",
+        "sort_order": 6,
+        "terminal": true
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC01-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC01",
+        "version": 1,
+        "missing_fee_bank_id": null,
+        "failed_target": null,
+        "failure_attempts": 0,
+        "accepted_timeout_target": null
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC02-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC02",
+        "version": 1,
+        "missing_fee_bank_id": null,
+        "failed_target": null,
+        "failure_attempts": 0,
+        "accepted_timeout_target": null
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC03-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC03",
+        "version": 1,
+        "missing_fee_bank_id": null,
+        "failed_target": null,
+        "failure_attempts": 0,
+        "accepted_timeout_target": null
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC04-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC04",
+        "version": 1,
+        "missing_fee_bank_id": null,
+        "failed_target": null,
+        "failure_attempts": 0,
+        "accepted_timeout_target": null
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC05-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC05",
+        "version": 1,
+        "missing_fee_bank_id": null,
+        "failed_target": "CRM",
+        "failure_attempts": 2,
+        "accepted_timeout_target": null
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC05B-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC05B",
+        "version": 1,
+        "missing_fee_bank_id": null,
+        "failed_target": "BANK",
+        "failure_attempts": 2,
+        "accepted_timeout_target": null
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC06-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC06",
+        "version": 1,
+        "missing_fee_bank_id": null,
+        "failed_target": null,
+        "failure_attempts": 0,
+        "accepted_timeout_target": "BANK"
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC07-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC07",
+        "version": 1,
+        "missing_fee_bank_id": null,
+        "failed_target": null,
+        "failure_attempts": 0,
+        "accepted_timeout_target": null
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC08-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC08",
+        "version": 1,
+        "missing_fee_bank_id": null,
+        "failed_target": null,
+        "failure_attempts": 0,
+        "accepted_timeout_target": null
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC09-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC09",
+        "version": 1,
+        "missing_fee_bank_id": null,
+        "failed_target": null,
+        "failure_attempts": 0,
+        "accepted_timeout_target": null
+      }
+    },
+    {
+      "table": "simulation_scenario_behaviors",
+      "key": "SC10-behavior-v1",
+      "values": {
+        "profile_id": "@id:SC10",
+        "version": 1,
+        "missing_fee_bank_id": "@id:B",
+        "failed_target": null,
+        "failure_attempts": 0,
+        "accepted_timeout_target": null
+      }
+    }
+  ]
+}

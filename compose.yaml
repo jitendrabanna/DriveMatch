@@ -1,0 +1,77 @@
+name: drivematch
+x-app: &app
+  image: drivematch-local:phase1
+  build:
+    context: .
+    target: app
+  environment: &env
+    DM_MODE: DEMO
+    BUSINESS_PROVIDER: LOCAL_SIMULATOR
+    DB_HOST: postgres
+    DB_NAME: drivematch
+    SETTINGS_FILE: /run/settings.json
+    STORAGE_DIR: /app/storage
+    CLAM_HOST: scanner
+    CANONICAL_ORIGIN: http://localhost:${DRIVEMATCH_PORT:-7180}
+  volumes:
+    - ./.local/settings.json:/run/settings.json:ro
+    - documents:/app/storage
+  networks: [private]
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+services:
+  postgres:
+    image: postgres@sha256:83148c0bc09eac4d598b70a61e1404d0212b76c95c504bfd6c81a4c59ec91792
+    environment:
+      POSTGRES_DB: drivematch
+      POSTGRES_PASSWORD_FILE: /run/db-password
+    volumes:
+      - database:/var/lib/postgresql
+      - ./.local/db-password:/run/db-password:ro
+    networks: [private]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres -d drivematch']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  scanner:
+    image: clamav/clamav@sha256:e19130cdebaeacc71fa46eab3ed6f69941f2f22aa5e08d55e9197f8edf43ce5e
+    volumes:
+      - signatures:/var/lib/clamav
+    networks: [private, updates]
+    restart: unless-stopped
+    mem_limit: 2g
+  api:
+    <<: *app
+    command: [node, dist/main.js]
+    depends_on:
+      postgres: {condition: service_healthy}
+  worker:
+    <<: *app
+    command: [node, dist/worker.js]
+    depends_on:
+      postgres: {condition: service_healthy}
+  web:
+    image: drivematch-web:phase1
+    build:
+      context: .
+      target: web
+    command: [node, node_modules/next/dist/bin/next, start, web, -H, 0.0.0.0]
+    environment:
+      NEXT_TELEMETRY_DISABLED: '1'
+    ports: ['127.0.0.1:${DRIVEMATCH_PORT:-7180}:3000']
+    networks: [private, browser]
+    depends_on: [api]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+networks:
+  private: {internal: true}
+  updates: {}
+  browser: {}
+volumes:
+  database: {}
+  documents: {}
+  signatures: {}

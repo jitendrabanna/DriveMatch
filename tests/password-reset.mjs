@@ -1,0 +1,7 @@
+import fs from 'node:fs';import {execFileSync} from 'node:child_process';import assert from 'node:assert/strict';
+const before=JSON.parse(fs.readFileSync('.local/bootstrap.json','utf8'));
+const login=async password=>fetch('http://localhost:7180/api/v1/session/login',{method:'POST',headers:{Origin:'http://localhost:7180','Content-Type':'application/json'},body:JSON.stringify({username:'boundary',password})});
+const first=await login(before.boundaryPassword);assert.equal(first.status,201);const oldCookie=first.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ');
+execFileSync('node',['scripts/reset-password.mjs','boundary'],{windowsHide:true,stdio:'pipe'});
+const after=JSON.parse(fs.readFileSync('.local/bootstrap.json','utf8'));assert.notEqual(before.boundaryPassword,after.boundaryPassword);assert.equal(before.key,after.key);assert.equal(before.dbPassword,after.dbPassword);assert.equal((await login(before.boundaryPassword)).status,401);assert.equal((await login(after.boundaryPassword)).status,201);assert.equal((await fetch('http://localhost:7180/api/v1/session',{headers:{Cookie:oldCookie}})).status,401);
+fs.writeFileSync('test-results/password-reset-results.json',JSON.stringify({at:new Date().toISOString(),id:'T01,T28',status:'PASS',assertions:['Named boundary account rotated','Old password rejected','New password accepted','Old sessions revoked','Encryption/database keys unchanged'],secretsPrinted:false},null,2));console.log('PASS named demo credential reset and immediate session revocation');

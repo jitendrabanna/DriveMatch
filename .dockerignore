@@ -1,0 +1,13 @@
+node_modules
+web/.next
+dist
+.local
+reference-review
+test-results
+playwright-report
+.git
+.env
+.env.*
+*.key
+*.pfx
+*.p12
