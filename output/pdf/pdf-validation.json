@@ -1,0 +1,20 @@
+{
+  "pdfs": [
+    {
+      "file": "DriveMatch_Architecture_Gap_Analysis_20261105.pdf",
+      "pages": 8,
+      "chars": 13822
+    },
+    {
+      "file": "DriveMatch_Current_Technical_Specification_20261105.pdf",
+      "pages": 15,
+      "chars": 28129
+    },
+    {
+      "file": "DriveMatch_Functional_Test_Guide_20261105.pdf",
+      "pages": 20,
+      "chars": 32850
+    }
+  ],
+  "issues": []
+}

@@ -28,7 +28,7 @@ await test('S6-01','Visible code is session/permission bound; contact does not i
 await test('S6-02','Concurrent finance saves persist one comparison and one set of outcomes',async()=>{
  const replies=await Promise.all(Array.from({length:4},()=>action(app,'evaluate',{...input,version:baseVersion})));assert.equal(new Set(replies.map(x=>x.checkId)).size,1);checkId=replies[0].checkId;state=await detail(app);assert.equal(state.results.length,3);assert.equal(state.results.filter(r=>r.outcome==='INDICATIVE_MATCH').length,2);assert.ok(state.results.some(r=>r.outcome==='UNAVAILABLE'));
  assert.equal((await admin.query('select count(*) from eligibility_checks where application_id=$1',[app])).rows[0].count,'1');assert.equal((await admin.query("select count(*) from audit_events where application_id=$1 and action='COMPARISON_SAVED'",[app])).rows[0].count,'1');
- const a=state.results.find(r=>r.bank_name==='Demo Bank A');for(const [k,v] of Object.entries({loan_amount:'650000.00',emi:'13241.96',final_instalment:'13241.97',total_repayment:'794517.61',processing_fee:'2000.00',fee_tax:'360.00',cash_outflow:'796877.61'}))assert.equal(a[k],v);
+ const a=state.results.find(r=>r.bank_name==='HDFC Bank');for(const [k,v] of Object.entries({loan_amount:'650000.00',emi:'13241.96',final_instalment:'13241.97',total_repayment:'794517.61',processing_fee:'2000.00',fee_tax:'360.00',cash_outflow:'796877.61'}))assert.equal(a[k],v);
  assert.equal(state.deliveries.length,0);assert.equal(state.app.dm_reference,null);
 });
 await test('S6-03','Changed stale inputs denied; concurrent selection is one atomic permanent lead',async()=>{
@@ -43,7 +43,7 @@ await test('S6-03','Changed stale inputs denied; concurrent selection is one ato
 await test('S6-04','Separate purchases keep separate references; stale comparison cannot select',async()=>{
  const other=await create('SC07',state.customer.id);await prepare(other);await action(other,'evaluate',input);const d=await detail(other);const chosen=await action(other,'select',{resultId:d.results.find(r=>r.outcome==='INDICATIVE_MATCH').id,version:d.app.row_version});assert.notEqual(chosen.reference,reference);
  const old=state.selection.result_id;await action(app,'quote',{priceId:masters.prices[0].id,version:state.app.row_version});await action(app,'select',{resultId:old},400);state=await detail(app);assert.equal(state.app.dm_reference,reference);assert.ok(!state.selection);
- await action(app,'evaluate',{...input,version:state.app.row_version});state=await detail(app);await action(app,'select',{resultId:state.results.find(r=>r.bank_name==='Demo Bank B').id,version:state.app.row_version});state=await detail(app);assert.equal(state.app.dm_reference,reference);assert.equal(state.deliveries.length,0);
+ await action(app,'evaluate',{...input,version:state.app.row_version});state=await detail(app);await action(app,'select',{resultId:state.results.find(r=>r.bank_name==='ICICI Bank').id,version:state.app.row_version});state=await detail(app);assert.equal(state.app.dm_reference,reference);assert.equal(state.deliveries.length,0);
 });
 await test('S6-05','Expired result and changed stored input cannot create a selection',async()=>{
  const id=await create();await prepare(id);await action(id,'evaluate',input);const d=await detail(id),r=d.results.find(r=>r.outcome==='INDICATIVE_MATCH');

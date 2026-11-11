@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+const root=process.env.DM_TEST_EVIDENCE_DIR||'test-results/presenter-seed-20261105';mkdirSync(root,{recursive:true});
+const tables=['customers','customer_financial_profiles','customer_addresses','customer_employment','finance_applications','application_vehicle_quotes','application_offer_selections','application_document_requirements','application_customer_lookups','customer_draft_commits','customer_consents','documents','document_versions','document_reviews','document_lead_matches','application_submission_snapshots','outbound_events','outbound_submissions','outbound_delivery_attempts','simulator_receipts','application_status_history'];
+function sql(query:string){return execFileSync('docker',['compose','exec','-T','postgres','psql','-U','postgres','-d','drivematch','-At','-v','ON_ERROR_STOP=1','-c',query],{encoding:'utf8',windowsHide:true}).trim();}
+const state:Record<string,unknown>={};
+for(const table of tables)state[table]=JSON.parse(sql(`select json_build_object('count',count(*),'digest',md5(coalesce(string_agg(to_jsonb(t)::text,'' order by id),''))) from ${table} t`));
+state.originalProfiles=JSON.parse(sql("select json_build_object('count',count(*),'digest',md5(string_agg(to_jsonb(t)::text,'' order by id))) from simulation_customer_profiles t where scenario_code in ('SC01','SC02','SC03','SC04','SC05','SC05B','SC06','SC07','SC08','SC09','SC10')"));
+state.originalIdentifiers=JSON.parse(sql("select json_build_object('count',count(*),'digest',md5(string_agg(to_jsonb(t)::text,'' order by id))) from simulation_customer_identifiers t where seed_version=1"));
+state.sequence=sql('select last_value,is_called from dm_reference_sequence');
+state.objects=JSON.parse(execFileSync('docker',['compose','exec','-T','api','node','--input-type=module','-e',"import fs from 'node:fs';import c from 'node:crypto';const root=process.env.STORAGE_DIR||'/app/storage';const walk=p=>fs.readdirSync(p,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(x=>x.isDirectory()?walk(p+'/'+x.name):[{key:(p+'/'+x.name).slice(root.length+1),sha256:c.createHash('sha256').update(fs.readFileSync(p+'/'+x.name)).digest('hex')}]);console.log(JSON.stringify(walk(root)));"],{encoding:'utf8',windowsHide:true}));
+if(process.argv[2]==='capture'){writeFileSync(root+'/preserved-before.json',JSON.stringify(state,null,2));console.log('Captured counts/digests and private-object hashes; no record content exported.');}
+else if(process.argv[2]==='verify'){assert.deepEqual(state,JSON.parse(readFileSync(root+'/preserved-before.json','utf8')));writeFileSync(root+'/preservation.json',JSON.stringify({at:new Date().toISOString(),id:'SEED-PRESERVE',status:'PASS',expected:'Existing business rows, original seeds, final-reference sequence and object bytes unchanged',actual:state},null,2));console.log('PASS SEED-PRESERVE existing data and original objects unchanged.');}
+else throw Error('Use capture or verify');

@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-05",
+  "mode": "DEMO/LOCAL_SIMULATOR",
+  "sourceSha256": "bf53bd88a3932a35e55443bde5be6e97ddc6b3ea78d7e3ad513825dead72d02d",
+  "reviewChecks": {
+    "typecheck": "PASS",
+    "unit": {
+      "pass": 18,
+      "fail": 0
+    },
+    "architecture": {
+      "pass": 4,
+      "fail": 0
+    },
+    "url": "http://localhost:7180",
+    "http": 200,
+    "runtimeSourceMatch": true,
+    "fullBrowserRerunThisReview": false,
+    "physicalDevices": "NOT_RUN"
+  },
+  "documents": [
+    {
+      "file": "D:\\DriveMatch\\output\\pdf\\DriveMatch_Architecture_Gap_Analysis_20261105.pdf",
+      "pages": 8,
+      "sha256": "f7af18fdd78c525b459841a90d522d5c74915ae816ade30abb68d6ae3d945a64"
+    },
+    {
+      "file": "D:\\DriveMatch\\output\\pdf\\DriveMatch_Functional_Test_Guide_20261105.pdf",
+      "pages": 20,
+      "sha256": "12ac088c344e984ed84a42e52ac38481d5a43cf37aa4530a00dbce3a3073b131"
+    },
+    {
+      "file": "D:\\DriveMatch\\output\\pdf\\DriveMatch_Current_Technical_Specification_20261105.pdf",
+      "pages": 15,
+      "sha256": "603c6c8e489dff4f4b530c860bb83a4062748c11e1e961ed8a13f82849a90b2e"
+    }
+  ]
+}

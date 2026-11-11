@@ -1,0 +1,10 @@
+{
+  "code": "BANK_DISPLAY_NAMES",
+  "version": 1,
+  "classification": "SYNTHETIC_ONLY",
+  "banks": [
+    { "key": "A", "code": "DEMO-A", "previousName": "Demo Bank A", "displayName": "HDFC Bank" },
+    { "key": "B", "code": "DEMO-B", "previousName": "Demo Bank B", "displayName": "ICICI Bank" },
+    { "key": "C", "code": "DEMO-C", "previousName": "Demo Bank C", "displayName": "State Bank of India" }
+  ]
+}

@@ -46,5 +46,11 @@
     "@types/express": "5.0.5",
     "@types/cookie-parser": "1.4.10"
   },
-  "type": "module"
+  "type": "module",
+  "imports": {
+    "#customer-identifier": {
+      "types": "./shared/customer-identifier.d.mts",
+      "default": "./shared/customer-identifier.mjs"
+    }
+  }
 }

@@ -1,12 +1,23 @@
 import { fieldValue,requireField } from '../../shared/validation.js';
 import { BadRequestException,ConflictException } from '@nestjs/common';
-import { Actor,Tx,encrypt,hash,hmac,insert,requireValue,uuid } from '../../shared/platform.js';
+import {sql} from 'kysely';
+import { Actor,Tx,decrypt,encrypt,hash,hmac,insert,requireValue,uuid } from '../../shared/platform.js';
 import { PurchaseContext,runPurchaseAction } from '../../shared/purchase-transaction.js';
 import { bump,history,invalidate } from '../application/state.js';
 import { audit } from '../audit/service.js';
 import { money } from '../eligibility/calculation.js';
 import { currentDemoCode } from '../simulation/service.js';
+import {maskCustomerIdentifier} from './identifier.js';
 export async function profile(tx: Tx, customer: string) { return tx.selectFrom('customer_financial_profiles').selectAll().where('customer_id', '=', customer).where('is_current', '=', true).executeTakeFirst(); }
+export async function customerProfileIdentity(tx:Tx,customerId:string,branchId:string){
+    const c=await tx.selectFrom('customers as c').leftJoin('simulation_customer_profiles as s','s.id','c.simulation_profile_id')
+        .select(['c.id','c.full_name','c.code','c.mobile_cipher','c.email_cipher','c.simulation_profile_id',sql<string|null>`coalesce(c.date_of_birth,s.date_of_birth)::text`.as('birth_date')])
+        .where('c.id','=',customerId).where('c.branch_id','=',branchId).executeTakeFirstOrThrow();
+    const identifiers=c.simulation_profile_id?await tx.selectFrom('simulation_customer_identifiers').select(['identifier_type','sample_value'])
+        .where('profile_id','=',c.simulation_profile_id).where('branch_id','=',branchId).where('active','=',true).execute():[];
+    const identifier=(type:string)=>{const matches=identifiers.filter(i=>i.identifier_type===type);return matches.length===1?matches[0].sample_value:null;};
+    return {id:c.id,name:c.full_name,code:c.code,contact:decrypt(c.mobile_cipher),mobile:identifier('MOBILE'),aadhaarMasked:maskCustomerIdentifier('AADHAAR',identifier('AADHAAR')),panMasked:maskCustomerIdentifier('PAN',identifier('PAN')),email:decrypt(c.email_cipher)||null,dateOfBirth:c.birth_date};
+}
 async function handle(context: PurchaseContext) {
     const { tx, a, id, kind, b, app, customer, scenario, consent } = context;
     if (kind === 'profile-consent') {
@@ -48,13 +59,8 @@ async function handle(context: PurchaseContext) {
         const verified = await tx.selectFrom('customer_verifications').select(['id', 'status']).where('application_id', '=', id).where('consent_id', '=', consent.id).where('verification_type', '=', 'CONTACT').orderBy('created_at', 'desc').executeTakeFirst();
         requireValue(verified?.status === 'SIMULATED_VERIFIED', 'Complete the current contact challenge before running the separate identity simulation.');
         await insert(tx, 'customer_verifications', a.tenant, { customer_id: customer.id, application_id: id, consent_id: consent.id, verification_type: 'IDENTITY', provider: 'LOCAL_FIXTURE', data_source: 'SIMULATED', status: 'SIMULATED_VERIFIED', verified_at: new Date() });
-        if (!await profile(tx, customer.id)) {
-            // Purchase scenario controls outcomes; customer provenance controls the retrieved profile.
-            const source=await tx.selectFrom('simulation_customer_profiles').selectAll().where('id','=',customer.simulation_profile_id).executeTakeFirstOrThrow();
-            await insert(tx, 'customer_financial_profiles', a.tenant, { customer_id: customer.id, version: 1, net_income: source.net_income, other_income: source.other_income, total_existing_emi: source.total_existing_emi, other_obligations: source.other_obligations, score: source.score, score_source: 'SIMULATED', observed_at: new Date(), data_source: 'SIMULATED' });
-            await insert(tx, 'customer_addresses', a.tenant, { customer_id: customer.id, address_type: 'HOME', address_cipher: encrypt('Fictional demonstration residence'), city: 'Demo City', state: 'Demo State', country: 'IN' });
-            await insert(tx, 'customer_employment', a.tenant, { customer_id: customer.id, employment_type: source.employment_type, employer: 'Fictional Employer', occupation: 'Demo professional' });
-        }
+        const source=await tx.selectFrom('simulation_customer_profiles').selectAll().where('id','=',customer.simulation_profile_id).executeTakeFirstOrThrow();
+        await ensureSimulatedProfile(tx,a.tenant,customer,source);
         await history(tx, a, app, 'PROFILE_READY', 'Separate identity simulation and fictional profile retrieval complete.');
         return {};
     }
@@ -83,3 +89,12 @@ async function handle(context: PurchaseContext) {
     throw new BadRequestException('Unknown customer action.');
 }
 export function execute(a: Actor, id: string, kind: string, b: any) { return runPurchaseAction(a, id, kind, b, handle); }
+
+export async function ensureSimulatedProfile(tx:Tx,tenantId:string,customer:any,source:any) {
+    if (await profile(tx,customer.id)) return;
+    await insert(tx, 'customer_financial_profiles', tenantId, { customer_id: customer.id, version: 1, net_income: source.net_income, other_income: source.other_income, total_existing_emi: source.total_existing_emi, other_obligations: source.other_obligations, score: source.score, score_source: 'SIMULATED', observed_at: new Date(), data_source: 'SIMULATED' });
+    // This source master supplies employment type, but no address/employer/occupation.
+    // Preserve existing related records; missing source fields must remain unknown.
+    const employment=await tx.selectFrom('customer_employment').select('id').where('customer_id','=',customer.id).where('is_current','=',true).executeTakeFirst();
+    if(!employment && source.employment_type)await insert(tx,'customer_employment',tenantId,{customer_id:customer.id,employment_type:source.employment_type});
+}

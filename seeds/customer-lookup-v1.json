@@ -1,0 +1,73 @@
+{
+  "code": "CUSTOMER_LOOKUP",
+  "version": 1,
+  "classification": "SYNTHETIC_ONLY",
+  "customers": [
+    {
+      "profileCode": "SC01",
+      "mobile": "0000000001",
+      "aadhaar": "000000000001",
+      "pan": "DEMOA0001A"
+    },
+    {
+      "profileCode": "SC02",
+      "mobile": "0000000002",
+      "aadhaar": "000000000002",
+      "pan": "DEMOA0002A"
+    },
+    {
+      "profileCode": "SC03",
+      "mobile": "0000000003",
+      "aadhaar": "000000000003",
+      "pan": "DEMOA0003A"
+    },
+    {
+      "profileCode": "SC04",
+      "mobile": "0000000004",
+      "aadhaar": "000000000004",
+      "pan": "DEMOA0004A"
+    },
+    {
+      "profileCode": "SC05",
+      "mobile": "0000000005",
+      "aadhaar": "000000000005",
+      "pan": "DEMOA0005A"
+    },
+    {
+      "profileCode": "SC05B",
+      "mobile": "0000000006",
+      "aadhaar": "000000000006",
+      "pan": "DEMOA0006A"
+    },
+    {
+      "profileCode": "SC06",
+      "mobile": "0000000007",
+      "aadhaar": "000000000007",
+      "pan": "DEMOA0007A"
+    },
+    {
+      "profileCode": "SC07",
+      "mobile": "0000000008",
+      "aadhaar": "000000000008",
+      "pan": "DEMOA0008A"
+    },
+    {
+      "profileCode": "SC08",
+      "mobile": "0000000009",
+      "aadhaar": "000000000009",
+      "pan": "DEMOA0009A"
+    },
+    {
+      "profileCode": "SC09",
+      "mobile": "0000000010",
+      "aadhaar": "000000000010",
+      "pan": "DEMOA0010A"
+    },
+    {
+      "profileCode": "SC10",
+      "mobile": "0000000011",
+      "aadhaar": "000000000011",
+      "pan": "DEMOA0011A"
+    }
+  ]
+}

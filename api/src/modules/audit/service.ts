@@ -3,6 +3,7 @@ export function redactedAuditDetails(detail: Record<string, string> = {}) {
     const safe: Record<string,string> = {};
     if (['CRM','BANK'].includes(detail.target)) safe.target=detail.target;
     if (['PROFILE','DEALER_SHARE','BANK_SHARE'].includes(detail.purpose)) safe.purpose=detail.purpose;
+    if (detail.authorizationBasis === 'LOCAL_DEMO_STAFF_SUBMISSION') safe.authorizationBasis=detail.authorizationBasis;
     for (const key of ['fromBranch','toBranch'])
         if (/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(detail[key] || '')) safe[key]=detail[key];
     return safe;

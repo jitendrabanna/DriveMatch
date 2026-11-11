@@ -1,3 +1,4 @@
+import { hasCurrentCustomerAssurance } from '../../shared/customer-assurance.js';
 import { sampleSourceIssue } from '../../shared/document-samples.js';
 import { customerName } from '../simulation/customer-name.js';
 import { BadRequestException } from '@nestjs/common';
@@ -7,6 +8,7 @@ import { PurchaseContext,runPurchaseAction } from '../../shared/purchase-transac
 import { application,assertVersion,current,history,invalidate } from '../application/state.js';
 import { audit } from '../audit/service.js';
 import { quote } from '../catalogue/service.js';
+import { savedVehicle } from '../catalogue/vehicle-view.js';
 import * as customerActions from '../customer/service.js';
 import { profile } from '../customer/service.js';
 import { evaluate } from '../eligibility/service.js';
@@ -32,6 +34,7 @@ export async function details(a: Actor, id: string) {
         // Concurrent transactions can start in the opposite order to their
         // version allocation. Timestamps must not choose an obsolete original.
         const quote = await current(tx, 'application_vehicle_quotes', id);
+        const savedCar = await savedVehicle(tx,a,quote?.price_id);
         const docs: any[] = await tx.selectFrom('documents as d').innerJoin('document_versions as v', 'v.document_id', 'd.id').innerJoin('document_types as t', 't.id', 'd.document_type_id').select(['d.id as document_id', 'd.document_type_id', 't.name', 't.code', 'v.id', 'v.version', 'v.file_name', 'v.mime_type', 'v.sha256', 'v.scan_status', 'v.uploaded_at']).where('d.application_id', '=', id).orderBy('d.created_at', 'desc').orderBy('d.id').orderBy('v.version', 'desc').execute();
         if (docs.length) await permission(tx,a,'document.read');
         for (const doc of docs) {
@@ -60,8 +63,12 @@ export async function details(a: Actor, id: string) {
         const verifications = await tx.selectFrom('customer_verifications').select(['id', 'verification_type', 'status', 'reason']).where('application_id', '=', id).orderBy('created_at', 'desc').execute();
         const challenge = verifications.length ? await tx.selectFrom('otp_challenges as o').innerJoin('customer_verifications as v', 'v.id', 'o.verification_id').select(['o.id', 'o.expires_at', 'o.resend_after', 'o.attempt_count', 'o.max_attempts', 'o.consumed_at', 'o.invalidated_at', 'o.session_id', 'v.consent_id']).where('v.application_id', '=', id).orderBy('o.created_at', 'desc').executeTakeFirst() : null;
         const consents = await tx.selectFrom('customer_consents').select(['id', 'purpose', 'status', 'scope_hash', 'granted_at', 'withdrawn_at']).where('application_id', '=', id).orderBy('created_at', 'desc').execute();
+        const customerReady = await hasCurrentCustomerAssurance(tx,id,consents.find(c=>c.purpose==='PROFILE'&&c.status==='GRANTED')?.id);
+        const customerLookup = await tx.selectFrom('application_customer_lookups').select(['source','source_version','retrieved_at']).where('application_id','=',id).executeTakeFirst();
+        const savedSelection=await tx.selectFrom('customer_draft_commits as s').innerJoin('simulation_customer_identifiers as i','i.id','s.identifier_id').select(['i.sample_value as identifier','s.profile_id as sourceProfileId','s.financial_profile_id as financialProfileId','s.saved_at']).where('s.application_id','=',id).orderBy('s.saved_at','desc').executeTakeFirst()
+            || await tx.selectFrom('application_customer_lookups as s').innerJoin('simulation_customer_identifiers as i','i.id','s.identifier_id').select(['i.sample_value as identifier','s.profile_id as sourceProfileId','s.retrieved_at as saved_at']).where('s.application_id','=',id).executeTakeFirst();
         const { session_id, consent_id, ...publicChallenge } = challenge || {};
-        return { app, customer: { id: c.id, name: c.full_name, code: c.code, contact: decrypt(c.mobile_cipher) }, financialProfile: await profile(tx, c.id), profileHistory: await tx.selectFrom('customer_financial_profiles').select(['version', 'data_source', 'correction_reason', 'captured_at']).where('customer_id', '=', c.id).orderBy('version', 'desc').execute(), address: await tx.selectFrom('customer_addresses').select(['city', 'state', 'address_cipher']).where('customer_id', '=', c.id).where('is_current', '=', true).executeTakeFirst().then(x => x ? { city: x.city, state: x.state, address: decrypt(x.address_cipher) } : null), employment: await tx.selectFrom('customer_employment').select(['employment_type', 'employer', 'occupation']).where('customer_id', '=', c.id).where('is_current', '=', true).executeTakeFirst(), quote, selection: await current(tx, 'application_offer_selections', id), check: checks[0], results, requirements, documents: docs, verifications, challenge: challenge ? { ...publicChallenge, sessionAvailable: session_id === a.session, permissionCurrent: consents.some(v => v.id === consent_id && v.status === 'GRANTED') } : null, consents, deliveries, timeline: await tx.selectFrom('application_status_history').select(['to_status', 'reason', 'changed_at']).where('application_id', '=', id).orderBy('changed_at').execute(), snapshot, snapshotProblem };
+        return { app, customerReady, savedSelection: savedSelection || null, customerLookup: customerLookup ? {...customerLookup,status:customerReady?'SIMULATED_PROFILE_RETRIEVED':'RETRIEVAL_UNAVAILABLE'} : null, customer: await customerActions.customerProfileIdentity(tx,c.id,a.branch), financialProfile: await profile(tx, c.id), profileHistory: await tx.selectFrom('customer_financial_profiles').select(['version', 'data_source', 'correction_reason', 'captured_at']).where('customer_id', '=', c.id).orderBy('version', 'desc').execute(), address: await tx.selectFrom('customer_addresses').select(['city', 'state', 'postal_code', 'country', 'address_cipher']).where('customer_id', '=', c.id).where('is_current', '=', true).executeTakeFirst().then(x => x ? { city: x.city, state: x.state, postal_code: x.postal_code, country: x.country, address: decrypt(x.address_cipher)||null } : null), employment: await tx.selectFrom('customer_employment').select(['employment_type', 'employer', 'occupation', 'city', sql<string|null>`start_date::text`.as('start_date')]).where('customer_id', '=', c.id).where('is_current', '=', true).executeTakeFirst(), quote, savedVehicle: savedCar, selection: await current(tx, 'application_offer_selections', id), check: checks[0], results, requirements, documents: docs, verifications, challenge: challenge ? { ...publicChallenge, sessionAvailable: session_id === a.session, permissionCurrent: consents.some(v => v.id === consent_id && v.status === 'GRANTED') } : null, consents, deliveries, timeline: await tx.selectFrom('application_status_history').select(['to_status', 'reason', 'changed_at']).where('application_id', '=', id).orderBy('changed_at').execute(), snapshot, snapshotProblem };
     });
 }
 export async function list(a: Actor, q: string, status: string, page: number) { return tenant(a.tenant, async (tx) => { await permission(tx, a, 'purchase.read'); let query = tx.selectFrom('finance_applications as f').innerJoin('customers as c', 'c.id', 'f.customer_id').select(['f.id', 'f.draft_reference', 'f.dm_reference', 'f.status', 'f.created_at', 'f.updated_at', 'f.scenario_code', 'f.step', 'c.full_name']).where('f.branch_id', '=', a.branch); if (q)
@@ -72,14 +79,16 @@ async function selectWithinTransaction(context: PurchaseContext) {
     const existing = await current(tx, 'application_offer_selections', id);
     const r = await tx.selectFrom('eligibility_bank_results as r').innerJoin('eligibility_checks as c', 'c.id', 'r.check_id').selectAll('r').select(['c.status as check_status', 'c.application_id', 'c.financial_profile_id', 'c.vehicle_quote_id', 'c.input_hash', 'c.expires_at as check_expiry']).where('r.id', '=', b.resultId).executeTakeFirst();
     requireValue(r && r.application_id === id && r.check_status === 'CURRENT' && r.financial_profile_id === (await profile(tx, customer.id))?.id && r.vehicle_quote_id === (await current(tx, 'application_vehicle_quotes', id))?.id && r.outcome === 'INDICATIVE_MATCH' && r.cash_outflow !== null && new Date(r.valid_until) > new Date(), 'This offer is unavailable or stale. Update the comparison first.');
-    requireValue(new Date(r.check_expiry) > new Date() && r.input_hash === hash(JSON.stringify({ quote: r.vehicle_quote_id, profile: r.financial_profile_id, principal: app.requested_loan, downPayment: app.down_payment, tenure: app.tenure })) && r.loan_amount === app.requested_loan && r.tenure === app.tenure, 'Saved loan inputs no longer match this comparison. Save inputs and compare again.');
+    requireValue(new Date(r.check_expiry) > new Date() && r.input_hash === hash(JSON.stringify({ quote: r.vehicle_quote_id, profile: r.financial_profile_id, principal: app.requested_loan, downPayment: app.down_payment, tenure: app.tenure })) && r.loan_amount === app.requested_loan && r.tenure === app.tenure, 'This comparison no longer matches the current finance details or has expired. Wait for updated offers before selecting.');
     const liveOffer = await tx.selectFrom('bank_offer_scopes as s').innerJoin('bank_offers as o', 'o.id', 's.offer_id').innerJoin('dealer_bank_participations as p', 'p.id', 's.participation_id').innerJoin('banks as b', 'b.id', 'o.bank_id').select(['s.available', 'o.active', 'o.valid_from', 'o.valid_to', 'p.enabled', 'p.valid_from as participation_start', 'p.valid_to as participation_expiry', 'b.active as bank_active']).where('s.id', '=', r.offer_scope_id).executeTakeFirst();
     requireValue(liveOffer?.available && liveOffer.active && liveOffer.enabled && liveOffer.bank_active && new Date(liveOffer.valid_from) <= new Date() && new Date(liveOffer.participation_start) <= new Date() && new Date(liveOffer.valid_to) > new Date() && new Date(liveOffer.participation_expiry) > new Date(), 'This participating offer has been disabled or expired. Update the comparison.');
     if (existing?.result_id === b.resultId)
         return { reference: app.dm_reference };
     assertVersion(app, b.version);
     await invalidate(tx, a, app, false);
-    await tx.updateTable('application_offer_selections').set({ is_current: false, superseded_at: new Date() }).where('application_id', '=', id).execute();
+    // Retire only the active choice. Earlier choices keep their original
+    // replacement timestamp, including choices retired by comparison refresh.
+    await tx.updateTable('application_offer_selections').set({ is_current: false, superseded_at: new Date() }).where('application_id', '=', id).where('is_current', '=', true).execute();
     await insert(tx, 'application_offer_selections', a.tenant, { application_id: id, result_id: r.id, selected_by: a.user, selected_at: new Date() });
     let ref = app.dm_reference;
     if (!ref) {
@@ -90,7 +99,9 @@ async function selectWithinTransaction(context: PurchaseContext) {
     const rules = await tx.selectFrom('document_checklist_rules').selectAll().where('active', '=', true).where(eb => eb.or([eb('bank_id', 'is', null), eb('bank_id', '=', r.bank_id)])).execute();
     for (const rule of rules)
         await insert(tx, 'application_document_requirements', a.tenant, { application_id: id, document_type_id: rule.document_type_id, source_rule_id: rule.id, revision: app.row_version, minimum_count: rule.min_count, mandatory: rule.mandatory, generated_at: new Date() });
-    await history(tx, a, app, 'LEAD_CREATED', 'Offer explicitly selected; permanent reference created. Nothing has been dispatched.');
+    await history(tx, a, app, 'LEAD_CREATED', app.dm_reference
+        ? 'Offer explicitly confirmed; existing permanent reference retained. Nothing has been dispatched.'
+        : 'Offer explicitly selected; permanent reference created. Nothing has been dispatched.');
     await tx.updateTable('finance_applications').set({ dm_reference: ref, lead_created_at: app.lead_created_at || new Date(), step: 3 }).where('id', '=', id).execute();
     return { reference: ref };
 }

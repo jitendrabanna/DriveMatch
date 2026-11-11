@@ -1,3 +1,8 @@
+import {loadLookupSeed,importLookupSeed} from './lookup-seed.js';
+import {loadPresenterSeed,importPresenterSeed} from './presenter-seed.js';
+import {loadVehicleSeed,importVehicleSeed} from './vehicle-seed.js';
+import {loadFinanceSeed,importFinanceSeed} from './finance-seed.js';
+import {loadBankDisplaySeed,importBankDisplaySeed} from './bank-display-seed.js';
 import { createHash,scryptSync } from 'node:crypto';
 import { readFileSync,readdirSync } from 'node:fs';
 import { Pool } from 'pg';
@@ -6,6 +11,11 @@ import { loadRecipientSeed,importRecipientSeed } from './recipient-policy.js';
 // Validate all fixture input before connecting to PostgreSQL.
 const {seed,sha256:seedHash}=loadSeed();
 const recipientSeed=loadRecipientSeed();
+const lookupSeed=loadLookupSeed();
+const presenterSeed=loadPresenterSeed(lookupSeed.seed);
+const vehicleSeed=loadVehicleSeed();
+const financeSeed=loadFinanceSeed();
+const bankDisplaySeed=loadBankDisplaySeed();
 const cfg=JSON.parse(readFileSync('/run/bootstrap.json','utf8'));
 const pool=new Pool({host:process.env.DB_HOST||'postgres',database:process.env.DB_NAME||'drivematch',user:'postgres',password:cfg.adminPassword});
 const id=seedId;
@@ -25,8 +35,13 @@ const pass=index?cfg.boundaryPassword:cfg.demoPassword,salt=createHash('sha256')
 await put('staff_credentials',tenantKey+'-credential',tenantKey,{user_id:id(tenantKey+'-user'),username:index?'boundary':'riya',password_hash:salt+':'+scryptSync(pass,salt,32).toString('hex')});
 await importSeed(c,tenantKey,seed,seedHash);
 await importRecipientSeed(c,tenantKey,recipientSeed);
+await importLookupSeed(c,tenantKey,lookupSeed,cfg.key);
+await importPresenterSeed(c,tenantKey,presenterSeed,cfg.key);
+await importVehicleSeed(c,tenantKey,vehicleSeed);
+await importFinanceSeed(c,tenantKey,financeSeed);
+await importBankDisplaySeed(c,tenantKey,bankDisplaySeed);
 }
-await c.query('REVOKE INSERT,UPDATE,DELETE ON recipient_policy_versions FROM drivematch_runtime');
+await c.query('REVOKE INSERT,UPDATE,DELETE ON recipient_policy_versions,simulation_customer_identifiers FROM drivematch_runtime; REVOKE UPDATE,DELETE ON customer_draft_commits FROM drivematch_runtime');
 await c.query('COMMIT');console.log('Migrations and idempotent PHASE1/v1 seed completed; no existing work reset.');}catch(error){await c.query('ROLLBACK');throw error;}finally{await c.query('SELECT pg_advisory_unlock(718001)');c.release();await pool.end();}}
 main().catch(e=>{console.error('Bootstrap failed:',e.message);process.exit(1)});
 

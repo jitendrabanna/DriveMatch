@@ -30,3 +30,58 @@ button,.button,input,select,summary{scroll-margin-top:180px}
 .stat-link:focus-visible{outline:3px solid #7398f1;outline-offset:3px}
 .stat-link .stat-action{display:block;color:var(--blue);font-size:14px;font-weight:650;margin-top:14px;min-height:24px}
 .saved-work-help{font-size:14px;line-height:1.6;margin-bottom:22px}
+
+/* Customer lookup uses the same form and card system at each width. */
+.customer-lookup .field{margin-bottom:0}
+.lookup-empty{margin:14px 0 0}
+.customer-summary{align-items:start}
+.customer-summary .card{margin-bottom:0}
+.customer-summary dd{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.customer-continue{margin:24px 0}
+.customer-heading small{color:var(--muted);font-weight:400;letter-spacing:0;margin:0}
+@media(max-width:900px){.customer-summary{gap:18px}}
+
+.vehicle-step{display:grid;grid-template-columns:minmax(0,3fr) minmax(280px,2fr);gap:24px;align-items:start}
+.vehicle-step .card{padding:24px}
+.vehicle-cards{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.vehicle-legend{font-size:15px;color:var(--muted);padding:0 0 14px}
+.vehicle-card{position:relative;display:grid;grid-template-columns:minmax(80px,2fr) minmax(0,3fr);gap:10px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:12px;background:#f8faff;cursor:pointer;min-width:0;overflow-wrap:anywhere;transition:border-color .15s,box-shadow .15s}
+.vehicle-card.selected{border:2px solid var(--blue);padding:11px;background:#edf3ff}
+.vehicle-card:hover{box-shadow:0 4px 16px #2359d114}
+.vehicle-card:has(input:focus-visible){outline:3px solid #7398f1;outline-offset:3px}
+.vehicle-card input{position:absolute;inset:0;width:100%;height:100%;min-height:44px;opacity:0;margin:0;padding:0;z-index:1;cursor:pointer}
+.vehicle-card::after{content:'';position:absolute;right:12px;top:12px;width:18px;height:18px;border:2px solid #9aacc5;background:white;border-radius:50%;pointer-events:none}
+.vehicle-card.selected::after{border:5px solid var(--blue)}
+.vehicle-card.unavailable{opacity:.6}
+.vehicle-card:has(input:disabled){cursor:default}
+.vehicle-illustration{width:100%;height:auto;display:block;margin:0}
+.vehicle-card-details{display:flex;flex-direction:column;min-width:0;padding-top:12px}
+.vehicle-colour{display:flex;gap:6px;align-items:center}
+.vehicle-swatch{display:inline-block;width:13px;height:13px;flex:none;border:1px solid #62738a;border-radius:50%}
+.vehicle-brand{font-size:12px;color:var(--muted)}
+.vehicle-card strong{font-size:19px;margin:2px 0}
+.vehicle-card-details>span:not(.vehicle-brand){font-size:14px}
+.vehicle-card small{font-size:12px;line-height:1.45}
+.vehicle-card-price{margin-top:8px;font-size:16px;font-variant-numeric:tabular-nums}
+.vehicle-quote-name{font-size:16px;font-weight:600}
+.vehicle-quotation dd{font-variant-numeric:tabular-nums;white-space:nowrap}
+.vehicle-quotation .vehicle-validity dd{white-space:normal;text-align:right}
+.vehicle-total{font-weight:700;font-size:18px;border-top:1px solid var(--border);margin-top:10px;padding-top:18px}
+.vehicle-continue{width:100%;margin-top:22px}
+@media(max-width:1279px){.vehicle-step{grid-template-columns:1fr}}
+@media(max-width:600px){.vehicle-cards{grid-template-columns:1fr}.vehicle-card{grid-template-columns:120px minmax(0,1fr);padding:16px}.vehicle-card.selected{padding:15px}.vehicle-card::after{right:10px;top:10px;width:16px;height:16px}.vehicle-step .card{padding:20px}}
+.finance-step .finance-inputs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.review-page .review-summary{margin:24px 0 28px;column-gap:24px;row-gap:16px}
+.review-page .review-section{border-top:1px solid var(--border);padding-top:20px;margin-top:24px}
+.review-page .review-section>h3{margin-top:0}
+.review-included-files{list-style:none;padding:0;margin:0}
+.review-included-file{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--border)}
+.review-included-file:last-child{border-bottom:0;padding-bottom:0}
+.review-included-file small{grid-column:1/-1}
+.review-file-name{display:block;overflow-wrap:anywhere;color:var(--muted);font-size:14px;margin-top:4px}
+.review-file-version{font-size:14px;text-align:right;color:var(--muted)}
+.review-page .review-destinations{margin-top:20px;max-width:900px}
+@media(min-width:1100px){.review-page .review-summary{grid-template-columns:repeat(2,minmax(0,1fr) minmax(0,1.25fr))}}
+@media(max-width:600px){.review-included-file{grid-template-columns:minmax(0,1fr)}.review-file-version{text-align:left}.review-page .review-summary{column-gap:16px}}
+@media(max-width:1200px){.finance-step .finance-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.finance-step .finance-inputs{grid-template-columns:minmax(0,1fr)}}

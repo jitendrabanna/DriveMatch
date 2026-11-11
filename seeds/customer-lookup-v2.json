@@ -1,0 +1,83 @@
+{
+  "code": "CUSTOMER_LOOKUP",
+  "version": 2,
+  "classification": "SYNTHETIC_ONLY",
+  "customers": [
+    {
+      "profileCode": "SC11",
+      "mobile": "0000000012",
+      "aadhaar": "000000000012",
+      "pan": "DEMOA0012A",
+      "profile": {
+        "full_name": "Neha",
+        "date_of_birth": "1993-04-12",
+        "synthetic_key": "DEMO-ID-012",
+        "mobile_alias": "DEMO-MOB-012",
+        "employment_type": "SALARIED",
+        "net_income": "120000.00",
+        "other_income": "5000.00",
+        "other_obligations": "4000.00",
+        "total_existing_emi": "15000.00",
+        "score": 805,
+        "reason": "Synthetic salaried profile with higher income; normal local delivery."
+      }
+    },
+    {
+      "profileCode": "SC12",
+      "mobile": "0000000013",
+      "aadhaar": "000000000013",
+      "pan": "DEMOA0013A",
+      "profile": {
+        "full_name": "Omar",
+        "date_of_birth": "1988-09-21",
+        "synthetic_key": "DEMO-ID-013",
+        "mobile_alias": "DEMO-MOB-013",
+        "employment_type": "SELF_EMPLOYED",
+        "net_income": "65000.00",
+        "other_income": "10000.00",
+        "other_obligations": "3000.00",
+        "total_existing_emi": "12000.00",
+        "score": 725,
+        "reason": "Synthetic self-employed profile with additional income; normal local delivery."
+      }
+    },
+    {
+      "profileCode": "SC13",
+      "mobile": "0000000014",
+      "aadhaar": "000000000014",
+      "pan": "DEMOA0014A",
+      "profile": {
+        "full_name": "Priya",
+        "date_of_birth": "1996-02-18",
+        "synthetic_key": "DEMO-ID-014",
+        "mobile_alias": "DEMO-MOB-014",
+        "employment_type": "SALARIED",
+        "net_income": "28000.00",
+        "other_income": "0.00",
+        "other_obligations": "5000.00",
+        "total_existing_emi": "14000.00",
+        "score": 640,
+        "reason": "Synthetic lower-income profile with substantial existing commitments."
+      }
+    },
+    {
+      "profileCode": "SC14",
+      "mobile": "0000000015",
+      "aadhaar": "000000000015",
+      "pan": "DEMOA0015A",
+      "profile": {
+        "full_name": "Ravi",
+        "date_of_birth": "1990-07-08",
+        "synthetic_key": "DEMO-ID-015",
+        "mobile_alias": "DEMO-MOB-015",
+        "employment_type": "SELF_EMPLOYED",
+        "net_income": "95000.00",
+        "other_income": null,
+        "other_obligations": "2500.00",
+        "total_existing_emi": "0.00",
+        "score": null,
+        "reason": "Synthetic incomplete profile: other income and illustrative score are unavailable, not zero."
+      }
+    }
+  ]
+}

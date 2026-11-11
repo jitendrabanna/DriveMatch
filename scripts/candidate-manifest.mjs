@@ -3,7 +3,7 @@ import fs from 'node:fs';import path from 'node:path';import crypto from 'node:c
 process.chdir(path.resolve(import.meta.dirname,'..'));
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):[dir+'/'+e.name]);}
-const files=[...walk('api/src'),...walk('web/app'),...walk('migrations'),...walk('seeds').filter(f=>f.endsWith('.json')),'api/tsconfig.json','web/next.config.ts','web/postcss.config.mjs','package.json','package-lock.json','Dockerfile','compose.yaml'].filter(f=>fs.existsSync(f)).sort();
+const files=[...walk('api/src'),...walk('shared'),...walk('web/app'),...walk('web/public'),...walk('migrations'),...walk('seeds').filter(f=>f.endsWith('.json')),'api/tsconfig.json','web/next.config.ts','web/postcss.config.mjs','package.json','package-lock.json','Dockerfile','compose.yaml'].filter(f=>fs.existsSync(f)).sort();
 const hashes=Object.fromEntries(files.map(f=>[f,sha(fs.readFileSync(f))]));
 const code="const fs=require('fs'),c=require('crypto'),paths=JSON.parse(fs.readFileSync(0,'utf8'));process.stdout.write(JSON.stringify(Object.fromEntries(paths.map(p=>[p,c.createHash('sha256').update(fs.readFileSync(p)).digest('hex')]))))";
 for(const service of ['api','worker','web']){const r=spawnSync('docker',['compose','exec','-T',service,'node','-e',code],{input:JSON.stringify(files),encoding:'utf8',windowsHide:true,env:environment()});if(r.status!==0)throw Error('Cannot fingerprint '+service);if(JSON.stringify(JSON.parse(r.stdout))!==JSON.stringify(hashes))throw Error('Runtime/source mismatch: '+service);}

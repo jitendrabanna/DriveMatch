@@ -1,0 +1,422 @@
+INOFICIA | DriveMatch Current technical specification
+AS-BUILT TECHNICAL SPECIFICATION / 03
+The current
+DriveMatch system
+Local salesperson demonstration • 05 November 2026
+This specification describes the existing implementation inspected for this review. It supersedes outdated
+descriptions of the Customer screen for this candidate only. It is not a new production design or authority to enable
+live providers.
+Boundary Current contract
+Workspace / canonical origin D:/DriveMatch / http://localhost:7180
+Business mode DEMO + LOCAL_SIMULATOR; production transfer configuration rejected.
+Actors Authorized salesperson; customer sharing role-play for synthetic demonstration. No
+new administration or bank-role application.
+Core architecture Modular monolith with a separate worker process; five Compose services.
+Data PostgreSQL persistence, private local files, immutable document and submission
+evidence.
+Outbound Exactly two logical destinations per final submission: dealer CRM/DMS simulator and
+selected-bank simulator.
+Reading map
+Pages 2-3: architecture and modules. Pages 4-6: data, customer and finance. Pages 7-9: documents and
+submission. Pages 10-11: APIs and security. Pages 12-13: operations, tests and open decisions. Pages 14-15:
+schema inventory.
+Candidate SHA-256: bf53bd88a3932a35e55443bde5be6e97ddc6b3ea78d7e3ad513825dead72d02d
+Source files and evidence are named throughout. Dependency versions below are installed repository pins, not claims about newest
+public releases.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 1 / 15
+INOFICIA | DriveMatch Current technical specification
+DEPLOYMENT AND STACK
+Five processes, one business application
+Browser → web
+Next.js responsive UI; same-origin /api/v1 proxy; host loopback port 7180.
+api → domain modules
+NestJS authorization, validation, business transactions and OpenAPI.
+PostgreSQL + private file volume
+Durable state, versions, outbox, receipts; originals and frozen payloads.
+worker + scanner
+Shared domain worker executes safety/extraction/delivery; ClamAV scans bytes.
+Component Repository pin / role
+Frontend Next 16.4.2; React 19.3.1; Tailwind 4.3.3.
+Backend / typing NestJS 12.2.0; TypeScript 6.0.3; Zod 4.6.7.
+Data / finance PostgreSQL 18 family; Kysely 0.29.7; pg 8.23.1; decimal.js 10.6.0.
+Documents / tests pdf-lib 1.17.1; sharp 0.35.5; Poppler preview; ClamAV; Playwright 1.64.1.
+Build control package-lock.json; image digests in Dockerfile/compose.yaml; current source/runtime
+manifest.
+Services: web, api, worker, postgres, scanner under project drivematch. Simulators are in-process database-backed adapters, not extra
+CRM/bank service projects. No Redis, Kafka, RabbitMQ or Kubernetes is required.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 2 / 15
+INOFICIA | DriveMatch Current technical specification
+MODULES AND SCREENS
+Business responsibility stays in the backend
+Module Current responsibility / UI
+Identity Login, session, active assignment/branch, permission checks; S01.
+Customer / Consent Exact synthetic lookup, versioned profile and saved association; separate later sharing
+choices; S04-S06.
+Catalogue / Quote Branch-enabled fictional models/variants/prices; frozen components; S07.
+Eligibility Current-profile evaluation, fixed-rate costs, available/unavailable outcomes and selection
+readiness; S08.
+Application Draft/reference/checklist lifecycle, scoped dashboard/search, internal timeline; S02-S03,
+S08, S13.
+Document Staging, upload, ClamAV, fixture/manual extraction, review and exact purchase match;
+S09-S10.
+Outbound Preflight, evidence scope, frozen submit, two destinations, recovery and withdrawal;
+S11-S13.
+Simulation Versioned profiles/offers/behaviors; local receipt lookup/intake; no network provider
+fallback.
+Audit Actor/time/history records, redacted events and integrity evidence across modules.
+Current screen interpretation
+S04 now opens one Customer Details input directly. The old standalone S05 demo-code interaction is removed
+from the normal presenter journey. Legacy consent/challenge routes remain for earlier records and automated
+tests. Profile, vehicle, finance, document and Review controls share the existing application workspace.
+Responsive contract
+One shared UI at 390x844, 768x1024, 1024x768, 1440x900 and 1920x1080. Document review stacks or uses Original
+/ Review fields tabs in portrait. Readiness and costs must stay visible. Actual physical-device acceptance remains
+separate.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 3 / 15
+INOFICIA | DriveMatch Current technical specification
+DATA AND PERSISTENCE
+Keep source data, purchases and evidence
+separate
+simulation_dataset → source profile + identifiers
+Immutable/versioned synthetic masters; branch-scoped identifier resolution.
+customer → finance_application
+A reused customer can have multiple purchases. Each has its own draft.
+profile version + quote version → evaluation → selection
+Current versions and hashes control readiness; selection allocates the DM ref.
+checklist → document → immutable versions → review/match
+One exact approved original is bound to one exact purchase.
+snapshot → outbox → CRM and BANK submissions
+Separate attempts/receipts; immutable successful destinations.
+Integrity rules
+Tenant-safe relationships, forced row-level security, unique version/current-row constraints and transaction locks
+protect ownership and state. Business queries run with transaction-local tenant context under non-owner,
+non-bypass runtime roles. Branch authorization is also checked in the domain.
+Unknown financial values remain NULL; decimal money crosses APIs as strings. Seed masters are not
+customer/application records. Repeated import of the same validated seed version is idempotent; ordinary startup
+does not replace customer work or extend expired evidence.
+Migrations 001-010 are present and applied in the current manifest. The schema inventory at the end is derived from CREATE TABLE
+declarations, not copied unchanged from the original 61-table design appendix.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 4 / 15
+INOFICIA | DriveMatch Current technical specification
+CUSTOMER LOOKUP AND DRAFT CREATION
+Read first; save only on Continue
+Stage Implementation contract
+Input normalization One identifier string; trim, uppercase PAN, supported separators in pasted numbers. Exact
+matching only. Current seed accepts synthetic identifiers; no live identifier lookup.
+Authorized read POST customer-lookups resolves current session/tenant/branch and configured dataset.
+Identifier matching uses persisted scoped HMAC digests. No draft, lead or delivery is
+created by searching.
+Result Available personal/contact/employment details and versioned financial summary. Missing
+stays unknown; Aadhaar/PAN summaries are masked. Source/provenance remain simulated.
+UI concurrency Clear result when input changes; prevent duplicate in-flight requests; discard stale
+responses; invalid input does not call the API.
+Selection proof Signed, 10-minute selection bound to tenant, branch, staff, session,
+identifier/source/version and displayed-data fingerprint. Revalidated at save.
+Continue POST customer-lookups/continue with selection + stable key. Atomic
+customer/application/profile association and commit receipt. Same key cannot switch the
+input.
+Resume Saved application restores association and displayed identifier under current permission.
+Existing customer cannot be silently replaced on a resumed/submitted purchase.
+Assurance SIMULATED profile retrieval satisfies demo readiness only. It does not create true mobile
+verification, live KYC or financial-sharing permission.
+Failure contract
+Invalid, missing, ambiguous, unavailable, expired or changed selection blocks continuation. There is no fuzzy match,
+default customer, random profile or automatic creation on failed search. Business errors are actionable and must
+not leave the previous profile on screen.
+Code: modules/customer/lookup-flow.ts, lookup-match.ts, identifier.ts, service.ts; shared/customer-identifier.mjs;
+web/app/customer-lookup.tsx. Migrations 009 and 010, lookup seed v1/v2.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 5 / 15
+INOFICIA | DriveMatch Current technical specification
+QUOTES, EVALUATION AND BANK SELECTION
+Exact money and immutable purchase identity
+Quotation and evaluation
+The selected branch price/version supplies ex-showroom and other configured components. The saved quotation
+freezes those inputs. Server decimal calculations validate principal + down payment = on-road total, supported
+tenure and current source/profile/quote. No arbitrary dealer price override or live rate feed is claimed.
+Save inputs & compare persists the evaluation and every participating outcome. Identical normalized inputs may
+reuse an unexpired current comparison. Changed inputs or source versions invalidate old results and sharing scope.
+Missing fees remain unknown; an incomplete offer cannot masquerade as a zero-fee best offer.
+Golden fixture Exact expected amount
+On-road / principal / down payment 820000.00 / 650000.00 / 170000.00
+Annual fixed rate / months 8.20% / 60
+Regular EMI / final payment 13241.96 / 13241.97
+Total scheduled payments 794517.61
+Upfront fee / illustrative tax 2000.00 / 360.00
+Loan cash outflow excluding down payment 796877.61
+Half-up rounding and a final balance-clearing instalment are applied with exact decimals. Zero-interest and
+invalid-decimal boundaries are tested independently. Total loan cash outflow excludes down payment; it must not
+be represented as total car acquisition cost.
+Selection transaction
+Confirm selection validates current versions, saved input hash, participation, fee completeness and validity; saves
+the selected result; allocates one globally unique DM-year-sequence; generates a versioned checklist; appends
+history. Row guards and idempotency prevent repeated clicks from allocating another reference. Creating a lead
+does not dispatch.
+The same permanent reference survives permitted pre-submit amendments. Submitted snapshots cannot be rewritten by later profile,
+price, policy or selection edits.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 6 / 15
+INOFICIA | DriveMatch Current technical specification
+FILE PIPELINE
+Actual upload and safety; honest fixture
+extraction
+Reserve → PUT bytes → Finalize
+Stable upload key and metadata; hash/size verified; one immutable version.
+Quarantine → ClamAV + structural limits
+Verdict, engine/signature/time and exact file hash are recorded.
+Safe raster preview + fixture hash lookup
+Recognised sample: expected extraction. Unknown: manual transcription.
+Human review → exact-version purchase match
+Original output is retained separately from corrections/reason/actor/time.
+Current safe reviewed file → preflight inventory
+Only allowed recipient/version bindings may enter frozen submission.
+Control Current limit / behavior
+Allowed files PDF, PNG or JPEG; 10 MiB; 20 PDF pages; 25 megapixels.
+Preview Authenticated safe raster; PDF preview is page 1. Download the safe original to inspect
+remaining pages.
+Scanner failure Outage, stale signatures, integrity failure or invalid decode stays blocked; no fabricated
+CLEAN verdict.
+OCR provenance Original version/hash, extraction mode/run and fields retained. Unknown confidence/regions
+stay null.
+Replacement New version; prior review/match/share readiness invalidated; original remains immutable.
+No general OCR engine is invoked for arbitrary unknown scans in this phase. Fixture extraction is not actual image recognition.
+Camera/file picker does not imply direct browser control of a hardware scanner.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 7 / 15
+INOFICIA | DriveMatch Current technical specification
+DOCUMENTS AND RECIPIENT POLICY
+Exact evidence is what the customer approves
+Review and matching
+Review checks the latest version, safe verdict, stored bytes/hash, customer code, DM reference, amount and
+calendar date. Corrections require a 5-300 character reason and are stored separately from original extraction.
+Known fixture mismatch in purchase/type/quote/reference/customer/amount cannot be overridden into another
+purchase. Name-only matching does not suffice.
+Demo sample contract
+The local helper produces watermarked PDFs for the current customer, quote and allocated DM reference, records
+fixture version/hash/expected fields and returns distinct download filenames. The presenter must still upload, wait
+for safety and confirm each file. A generated specimen is not a customer-signed or bank-approved document.
+Recipient Included local projection Excluded / boundary
+Dealer CRM / DMS Basic customer/contact, vehicle/quote, loan request Income and score, raw identity
+and selected bank; booking form + token receipt identifiers, OTPs, secrets and unapproved
+bindings. documents.
+Selected bank Permitted customer/contact, dealer/vehicle, loan Raw identity/credit reports, OTPs, secrets,
+request/terms, aggregate financial summary; unapproved documents and files
+application form binding. intended only for another recipient.
+Prepared scope and separate choices
+Preflight prepares an evidence-scope hash covering recipients, current terms, exact document versions and
+versioned destination/policy bindings. Each sharing choice binds to that same prepared scope. This avoids
+requiring a frozen submission before permission can be given. Changes invalidate outdated choices.
+External document limitation
+The worker checks local object integrity and recipient bindings before calling the local intake adapter. The adapter
+records a synthetic receipt, not a remotely stored file or authenticated external resolver result. Actual CRM/bank
+attachment, custody and exact-version acknowledgment contracts remain missing.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 8 / 15
+INOFICIA | DriveMatch Current technical specification
+SUBMISSION AND RECOVERY
+Two destinations, independent state
+Phase Atomic / recovery behavior
+Preflight Current membership, profile/quote/result/selection, dataset, required safe documents, exact
+review/match and permissions checked; linked blockers name the next step.
+Final freeze Hash/object-write integrity must pass; snapshot, one logical outbox event, exactly two
+submissions and history commit together. Same request does not create a second snapshot.
+Worker claim Persisted lease/token and current ownership; stable payload and idempotency key. Reads
+exact frozen snapshot/payload and files.
+Before unsent delivery Recheck current staff send permission, approved recipient configuration, sharing scope,
+document review/safety and withdrawal.
+Local acceptance Persisted simulator receipt ties submission + payload hash + key. No external network call.
+Timeout / retry UNKNOWN_RECEIPT first looks up the persisted receipt. Three-attempt budget; 5s then 30s
+backoff with bounded jitter. Successful destination stays successful.
+Withdrawal Block unsent deliveries. Retain completed receipts and immutable evidence; do not claim
+deletion of copied external data.
+Status meanings
+State Meaning
+QUEUED / IN_PROGRESS Waiting / held by a worker lease; not delivered.
+RETRY_WAIT / EXHAUSTED Retry allowed within schedule/budget / budget exhausted.
+UNKNOWN_RECEIPT Intake result uncertain; reconcile before reissuing.
+SIMULATED_PENDING Local outcome unresolved; not accepted as completed business processing.
+SIMULATED_SENT Exact local receipt exists; not sanction or disbursement.
+BLOCKED Permission, integrity or configuration prevents safe delivery.
+Code: modules/outbound/service.ts; modules/simulation/service.ts. Returned transport state must not modify a fictional bank
+underwriting decision.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 9 / 15
+INOFICIA | DriveMatch Current technical specification
+REST CONTRACTS
+Same-origin internal API
+Base: /api/v1. OpenAPI UI: /api/docs; JSON: /api/docs-json. These are DriveMatch’s own API contracts, not any
+external bank’s contract. Every protected operation uses current server authorization.
+Route family Method / primary contract
+/session/login; /session/logout; POST login/logout/switch. Cookie session; current assignments only;
+/session/branch rotation on branch change.
+/dashboard; /applications; /applications/:id GET scoped persisted counts/list/detail. Server filters, pagination and
+saved evidence.
+/customer-lookups POST {identifier}; optional key/version. Read-only lookup and signed
+selection.
+/customer-lookups/continue POST {selection,key}; idempotent draft handoff.
+/applications/:id/customer-lookup and /continue variants resume
+existing applications.
+/applications/:id PATCH profile corrections + reason/version, using guarded domain
+action.
+/catalogue; /applications/:id/quotes GET catalogue; POST {priceId,version?} frozen quote.
+/applications/:id/evaluations; /selection POST decimal principal/downPayment, integer tenure and version;
+selection uses resultId.
+/applications/:id/samples; /samples/:id POST generate exact-purchase specimens; GET private download.
+/applications/:id/uploads; /uploads/:id/content; POST reservation metadata/hash/key; PUT bytes; POST idempotent
+/finalize finalization.
+/document-versions/:id/reviews; /preview POST fields + reason; GET authenticated safe preview. Original
+download stays authenticated.
+/applications/:id/preflight; /sharing; GET blockers/scope; POST purpose/accept/scopeHash; POST
+/submissions key/scopeHash to freeze/send.
+/applications/:id/timeline; /deliveries/:id/retry; GET history; POST bounded destination retry; POST withdrawal.
+/withdraw
+Mutations require canonical Origin + X-CSRF-Token from the CSRF cookie. Session cookie is HttpOnly/SameSite.
+Validation/conflict/access/session errors use 400/409/403/401; inaccessible purchases/files return 404. Responses can include
+userMessage, code, fieldErrors and correlation ID. Inspect current OpenAPI/controllers for aliases and complete schemas; older
+documented route counts are stale.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 10 / 15
+INOFICIA | DriveMatch Current technical specification
+SECURITY AND PRIVACY BOUNDARY
+Controls implemented for the local demo
+Area Current control / limitation
+Staff authority Active user, role, branch assignment and validity are checked server-side, including sensitive
+mutations and worker send permission. Client role/tenant/branch claims do not grant access.
+Sessions Local credentials; expiry/logout/revocation, cookie rotation, origin/CSRF protection.
+Organization OIDC/SSO/MFA acceptance is not part of this candidate.
+Database isolation Parameterized Kysely SQL; tenant-safe relationships; forced RLS; non-owner/non-bypass
+runtime roles; transaction-local tenant context.
+Identifiers and logs Synthetic-only fixtures; encrypted values and scoped HMAC lookup; no raw identifiers in URLs;
+masked identity summaries; redacted audit events.
+File access Private local storage, opaque keys, authenticated download/preview and fresh
+permission/safety checks. No public long-lived document URL.
+Browser/offline No business records in localStorage or an offline service worker. Reconnect reads saved state; it
+must not silently send a request. Unsaved changes are not guaranteed after browser close.
+Egress API and worker require DEMO + LOCAL_SIMULATOR and loopback canonical origin. Actual
+provider runtime does not fall back to live services.
+Production gap Real consent/legal notices, partner custody, approved retention, cloud/key ownership,
+SSO/MFA and independent security acceptance must be specified and tested separately.
+Local lookup does not prove identity
+Finding a synthetic database record must not set real KYC or customer consent to completed. The later
+sharing choices are explicit local role-play and do not stand in for a production authorization mechanism.
+No claim of a fully air-gapped deployment: package/image downloads and scanner-definition updates are separate from business egress.
+Already downloaded files cannot be revoked merely by logout.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 11 / 15
+INOFICIA | DriveMatch Current technical specification
+OPERATIONS
+Start, stop and recover without losing work
+Task Current procedure / rule
+Start normally D:/DriveMatch/Start-DriveMatch.ps1. Waits for dependencies, reviewed migrations, safe
+seeds and readiness; opens the canonical origin.
+Build after approved code Start-DriveMatch.ps1 -Build -NoBrowser. Preserve keys, data and prior migration checksums.
+changes
+Stop / diagnose Stop-DriveMatch.ps1 and Diagnostics-DriveMatch.ps1; DriveMatch scope only. Normal stop
+preserves volumes.
+Port conflict 7180 is canonical. Check ownership; report conflict instead of killing another process or
+silently using another port.
+Credentials / keys Private .local files; password handover .local/DEMO_ACCESS.txt. Normal starts must not
+regenerate keys or reset successful work.
+Backup scripts/backup.mjs captures DB dump, private objects and recovery inventory into encrypted
+local artifacts. It briefly stops web/api/worker for consistency and resumes them. Coordinate
+downtime.
+Restore validation Use scripts/verify-restore.mjs and docs/LOCAL_STARTUP_AND_RECOVERY.md for isolated
+test restore. Never overwrite the presenter dataset to test recovery.
+Physical device Current binding is loopback-only. Tablet localhost points to the tablet. Controlled
+LAN/HTTPS/camera setup requires separate acceptance; no firewall/router changes made.
+Recovery invariants
+Preserve database/reference sequence, original hashes, document mappings, frozen payloads and
+successful-destination state. Inspect incomplete/uncertain work before restarting outbound processing. A dump
+without private files is not complete document recovery.
+Off-device recovery, key escrow, PITR, production RPO/RTO and monitoring ownership are not established by local
+backup tests. Another folder on the same PC is not off-device protection.
+This document review did not run a backup, restore, restart, reset or seed import. Prior isolated restore evidence belongs to its dated test
+candidate.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 12 / 15
+INOFICIA | DriveMatch Current technical specification
+ACCEPTANCE AND OPEN DECISIONS
+Local evidence is not production acceptance
+Evidence basis: current code and the 05 Nov 2026 Customer acceptance run. This review reran type checks, 18 unit
+checks and ARCH01-04, verified localhost HTTP 200 and matched running sources to the checkout. It did not rerun
+the full browser, restore or partner test suites.
+Area Evidence / remaining gate
+Current Customer journey Source and runtime match; latest same-candidate tests cover exact lookups, zero/null
+values, read-only search, stale races, idempotent Continue and active staff checks.
+Finance and downstream 18 pure/unit checks rerun now. Prior two complete browser journeys verify current
+uploads/review/sharing/local deliveries. Full original integration matrix not rerun here.
+Original test register T01-T40 retained as historical source tests. T03-T05 legacy verification is not the
+current onboarding UI; Customer tests provide new traceability.
+Environment limitations Firefox launch blocked; physical-device tests not run. No actual
+CRM/bank/identity/custody acceptance.
+Scope not implemented Real provider adapters and business contracts; arbitrary-scan OCR; authorized
+production catalogue; real loan processing and delivery operations outside this demo.
+Required decisions before expanding scope
+1. Define the participating CRM/banks and whether each accepts a preliminary lead or formal application. Record
+actual field/document/idempotency/receipt contracts.
+2. Define approved identity, credit and income providers, permitted display, customer authorization and document
+custody. No all-financial-data RBI lookup exists in this implementation.
+3. Choose general OCR, real devices, staff IdP and operational ownership; approve retention/storage/key/recovery
+targets and external acceptance tests.
+Primary references: docs/DEMO_GUIDE.md; docs/DEMO_CUSTOMER_LOOKUP.md; docs/API_CONTRACT.md;
+docs/LOCAL_STARTUP_AND_RECOVERY.md; docs/TEST_REGISTER_20261023.md;
+docs/CUSTOMER_HANDOFF_ACCEPTANCE_20261105.md; test-results/candidate-manifest.json. All paths are relative to D:/DriveMatch.
+Exact runtime source SHA-256: bf53bd88a3932a35e55443bde5be6e97ddc6b3ea78d7e3ad513825dead72d02d
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 13 / 15
+INOFICIA | DriveMatch Current technical specification
+APPENDIX / SCHEMA INVENTORY
+Persisted tables / 1 of 2
+73 unique CREATE TABLE declarations found in migrations 001-010. Migration ledger/schema support is described separately; this is a
+source-schema inventory, not a count of business features or completion percentage.
+Table Mig. Table Mig.
+application_customer_lookups 009 application_document_requirements 001
+application_offer_selections 001 application_status_history 001
+application_status_transitions 001 application_statuses 001
+application_submission_snapshots 001 application_vehicle_quotes 001
+audit_events 001 bank_offer_scopes 001
+bank_offers 001 banks 001
+consent_templates 001 customer_addresses 001
+customer_consents 001 customer_draft_commits 010
+customer_employment 001 customer_financial_profiles 001
+customer_verifications 001 customers 001
+dealer_bank_participations 001 dealer_branches 001
+dealer_brand_mappings 001 dealers 001
+document_checklist_rules 001 document_fixtures 001
+document_lead_matches 001 document_review_fields 001
+document_reviews 001 document_scan_runs 001
+document_types 001 document_versions 001
+documents 001 eligibility_bank_results 001
+eligibility_checks 001 eligibility_rule_results 001
+eligibility_rule_sets 001
+Important additive refinements
+009 adds simulation_customer_identifiers and application_customer_lookups, with the canonical source/customer
+association. 010 adds customer_draft_commits for retry-safe Continue. Earlier refinements add seed provenance,
+document provenance/recipient policy and outbound evidence. Never replace an applied migration to reconcile
+this list.
+Inventory generated from current SQL declarations. Consult the exact SQL for keys, indexes, RLS policies, CHECK constraints, references
+and columns. Original design tables are not assumed to be unchanged.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 14 / 15
+INOFICIA | DriveMatch Current technical specification
+APPENDIX / SCHEMA INVENTORY
+Persisted tables / 2 of 2
+73 unique CREATE TABLE declarations found in migrations 001-010. Migration ledger/schema support is described separately; this is a
+source-schema inventory, not a count of business features or completion percentage.
+Table Mig. Table Mig.
+eligibility_rules 001 finance_applications 001
+integration_endpoints 001 integration_field_mappings 001
+ocr_extracted_fields 001 ocr_field_definitions 001
+ocr_jobs 001 ocr_rule_sets 001
+otp_challenges 001 outbound_delivery_attempts 001
+outbound_events 001 outbound_submission_documents 001
+outbound_submissions 001 permissions 001
+recipient_policy_versions 006 request_keys 001
+role_permissions 001 roles 001
+seed_installations 004 simulation_bank_offers 001
+simulation_customer_identifiers 009 simulation_customer_profiles 001
+simulation_datasets 001 simulation_scenario_behaviors 004
+simulation_settings 001 simulator_receipts 001
+staff_credentials 001 staff_sessions 001
+tenants 001 upload_reservations 001
+user_role_assignments 001 users 001
+vehicle_brands 001 vehicle_models 001
+vehicle_prices 001 vehicle_variants 001
+Important additive refinements
+009 adds simulation_customer_identifiers and application_customer_lookups, with the canonical source/customer
+association. 010 adds customer_draft_commits for retry-safe Continue. Earlier refinements add seed provenance,
+document provenance/recipient policy and outbound evidence. Never replace an applied migration to reconcile
+this list.
+Inventory generated from current SQL declarations. Consult the exact SQL for keys, indexes, RLS policies, CHECK constraints, references
+and columns. Original design tables are not assumed to be unchanged.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 15 / 15

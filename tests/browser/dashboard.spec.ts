@@ -33,19 +33,18 @@ for(const [width,height] of [[390,844],[768,1024],[1440,900]])test(`Dashboard to
  await page.getByRole('button',{name:'Sign out',exact:true}).click();
 });
 
-test('Saved purchase reopens after sign out and sign in with its same reference and permission',async({page})=>{
+test('Saved purchase reopens after sign out and sign in with its same reference and retrieved profile',async({page})=>{
  await login(page);const branch=await page.getByLabel('Authorized branch').inputValue();
- await page.getByRole('button',{name:'New application'}).click();await page.getByLabel('Demonstration scenario').selectOption({label:'SC01 · Successful comparison · Asha'});
- await page.getByRole('button',{name:'Save draft and continue',exact:true}).click();await expect(page.getByRole('heading',{name:'Asha',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'New application'}).click();await page.getByLabel('Mobile Number / Aadhaar Number / PAN Number').fill('0000000001');
+ await page.getByLabel('Mobile Number / Aadhaar Number / PAN Number').press('Enter');await expect(page.getByText('Asha',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Continue to Vehicle'}).click();await expect(page.getByRole('heading',{name:'Choose a vehicle',exact:true})).toBeVisible();
  const appId=page.url().split('/applications/')[1].split('?')[0];
- await page.getByRole('button',{name:'Accept profile retrieval',exact:true}).click();
- await expect(page.getByText('Working on your request…')).toHaveCount(0);
- const saved=await (await page.request.get('/api/v1/applications/'+appId)).json();expect(saved.consents.some((c:any)=>c.purpose==='PROFILE'&&c.status==='GRANTED')).toBe(true);
+ const saved=await (await page.request.get('/api/v1/applications/'+appId)).json();expect(saved.customerReady).toBe(true);expect(saved.consents).toHaveLength(0);
  const reference=saved.app.dm_reference||saved.app.draft_reference;
  await page.getByRole('button',{name:'Sign out',exact:true}).click();await login(page);await expect(page.getByLabel('Authorized branch')).toHaveValue(branch);
  await page.getByRole('link',{name:'View saved purchases',exact:true}).click();await page.getByLabel('Search reference, fictional name or exact demo contact').fill(reference);
  const row=page.locator('.lead-row').filter({hasText:reference});await expect(row).toHaveCount(1);await expect(row).toContainText('Resume');await row.click();
- await expect(page).toHaveURL(new RegExp('/applications/'+appId+'$'));await expect(page.getByRole('heading',{name:'Asha',exact:true})).toBeVisible();
+ await expect(page).toHaveURL(new RegExp('/applications/'+appId+'$'));await expect(page.getByText('Asha',{exact:true})).toBeVisible();
  const reopened=await (await page.request.get('/api/v1/applications/'+appId)).json();expect(reopened.app.id).toBe(saved.app.id);expect(reopened.app.draft_reference).toBe(reference);expect(reopened.customer).toEqual(saved.customer);expect(reopened.consents).toEqual(saved.consents);expect(reopened.app.step).toBe(saved.app.step);
  await page.getByRole('button',{name:'Sign out',exact:true}).click();
 });

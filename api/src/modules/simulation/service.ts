@@ -8,10 +8,15 @@ export function canonicalOrigin() {
 }
 export function guardEnvironment() { canonicalOrigin(); if (process.env.DM_MODE !== 'DEMO' || process.env.BUSINESS_PROVIDER !== 'LOCAL_SIMULATOR')
     throw new Error('Only explicitly isolated DEMO/LOCAL_SIMULATOR is permitted'); }
-export async function simulationBoundary(tx: Tx, branch: string, dataset: string) {
+export type SimulationCapability='otp'|'identity'|'eligibility'|'offer';
+export async function simulationBoundary(tx: Tx, branch: string, dataset: string, capabilities:readonly SimulationCapability[]=['eligibility','offer']) {
     guardEnvironment();
     const s = await tx.selectFrom('simulation_settings as s').innerJoin('simulation_datasets as d', 'd.id', 's.dataset_id').select(['s.dataset_id', 's.outbound_mode', 's.otp_enabled', 's.identity_enabled', 's.eligibility_enabled', 's.offer_enabled', 'd.enabled']).where('s.branch_id', '=', branch).where('s.active', '=', true).executeTakeFirst();
-    requireValue(s && s.dataset_id === dataset && s.enabled && s.outbound_mode === 'LOCAL_SIMULATOR' && s.otp_enabled && s.identity_enabled && s.eligibility_enabled && s.offer_enabled, 'The demo dataset is disabled or does not match this workspace. Only the configured local simulation is permitted.');
+    requireValue(s && s.dataset_id === dataset && s.enabled && s.outbound_mode === 'LOCAL_SIMULATOR', 'The demo dataset is disabled or does not match this workspace. Only the configured local simulation is permitted.');
+    // Database profile retrieval has no OTP/identity-simulation dependency. Legacy
+    // verification actions must explicitly require their own simulator capability.
+    const enabled:Record<SimulationCapability,boolean>={otp:s.otp_enabled,identity:s.identity_enabled,eligibility:s.eligibility_enabled,offer:s.offer_enabled};
+    for(const capability of capabilities)requireValue(enabled[capability],`The ${capability} simulator is disabled for this workspace.`);
 }
 
 export function currentDemoCode(nonce: string) {

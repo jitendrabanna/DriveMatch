@@ -1,5 +1,21 @@
 # Schema refinements
 
+## Bank display names — 10 November 2026
+
+No schema migration: BANK_DISPLAY_NAMES/v1 updates only `banks.name` on the existing source-matched demo A/B/C records. Existing `seed_installations` provides tenant/version/hash provenance. IDs, codes, row relationships, offer terms and immutable submissions remain unchanged. [Behavior and preservation evidence](BANK_DISPLAY_NAMES_20261110.md).
+
+## Customer handoff installation boundary — current acceptance review
+
+The complete lookup repair uses additive migrations **009_customer_lookup.sql** (tenant/branch identifier mappings, lookup provenance and canonical source association) and **010_customer_draft_commits.sql** (actor/operation-key uniqueness, tenant-safe foreign keys and protected Continue receipts). Both are already applied on the current machine. Searching does not insert these business rows; only explicit Continue persists the selected association. The source/profile fingerprint and membership checks are evaluated again when saving. Final DM allocation remains at bank selection.
+
+The existing `Start-DriveMatch.ps1 -Build -NoBrowser` command applies missing reviewed migrations and checksum-versioned seeds. No manual reset, down-volume operation, reimport or further migration is required for section 10. CUSTOMER_LOOKUP/v1 and v2 preserve earlier applications and source records; current seeds contain 15 source profiles / 45 lookup identifiers per demo workspace.
+
+**5 November 2026 — CUSTOMER_LOOKUP/v2:** no new migration or table is needed. Four immutable source profiles, four normal behavior records and twelve scoped identifier mappings are inserted per demo tenant through the existing seed ledger. All have distinct financial source tuples; nullable fields preserve unknown versus zero. Identifier mappings bind each type to the same tenant/branch/profile. Previous migrations 001–010, original masters and saved applications remain unchanged. Validation precedes connection; the bootstrap transaction and existing advisory lock protect installation. Checksum-matched reapplication does nothing. [Preservation/reapplication evidence](PRESENTER_SEED_RESULTS_20261105.md).
+
+**5 November 2026 — read-only preview / explicit draft commit:** additive migration `010_customer_draft_commits.sql` adds append-only receipts, unique per tenant/actor/operation key, with tenant-safe application/customer/branch, identifier/source and financial-profile references; FORCE RLS; runtime UPDATE/DELETE revoked. Existing lookup proofs retain the first retrieval; latest commit receipt restores the selected identifier, with original-proof fallback for older drafts. No existing migration or business record was replaced.
+
+Lookup returns a profile projection without invented persisted IDs plus a ten-minute signed selection. New `/customer-lookups/continue` and `/applications/{id}/customer-lookup/continue` POST contracts explicitly save. Private application details add `savedSelection` for restoring the input. Synthetic identifiers remain out of URLs, audit messages and browser storage. Pure normalization/masking is shared through local `#customer-identifier`, with no browser import from server-domain code.
+
 The baseline 61 domain tables are explicit relational tables in `migrations/001_initial.sql`. Common ownership/version/time columns, composite tenant foreign keys, current-version indexes, PostgreSQL RLS and immutable-history triggers are included. Migration 006 brings the total to **70 domain/support tables**, plus the `schema_migrations` ledger (71 total public tables).
 
 | Supporting table | Purpose | Tests |
@@ -39,3 +55,15 @@ Adds simulator_receipts.acceptance_state (ACCEPTED/PENDING), preserving previous
 ## 008_presenter_names.sql — requested local names
 
 Additive data migration, no table changes. Source-matched synthetic customers receive names without the terminal Demo marker and an audit entry. Only the primary/boundary LOCAL_DEMO credentials are renamed, and their old sessions are revoked. Unique username conflicts fail the transaction. Immutable fixture masters, purchase references, snapshots and file evidence are untouched. Password changes use the named local reset helper separately and are never embedded in migrations.
+
+## 009_customer_lookup.sql — local profile lookup
+
+**5 November follow-up:** no further schema extension was needed for customer details. The read model reuses existing `customers.email_cipher/date_of_birth`, source birth date, scoped simulated MOBILE mapping, current address/employment fields and financial profile. Missing address/employer/occupation values are no longer invented during new profile creation. Existing records and immutable snapshots are retained. See CUSTOMER_PROFILE_RESULTS_20261105.md.
+
+Additive tables `simulation_customer_identifiers` and `application_customer_lookups` have forced tenant RLS and composite tenant/branch/source/application bindings. The identifier master contains only seeded fictional samples plus keyed lookup digests; runtime cannot write its rows. A source/version/actor/time receipt binds each retrieved application to its customer. `customers.lookup_source_id` and its partial unique tenant/branch index serialize repeated lookups without merging existing historical records. A separate application is allocated for each new purchase key. Existing customer, consent, verification, document, quote, submission and reference rows are not rewritten; migrations 001–008 are unchanged.
+
+`seeds/customer-lookup-v1.json` is strictly validated, checksum-ledgered and imported idempotently. It maps the eleven existing source profiles to 33 fictional identifier values per tenant. The existing private persistent key derives lookup digests; no new key is generated. New internal routes are POST `/api/v1/customer-lookups` and POST `/api/v1/applications/{id}/customer-lookup`; both retain session, CSRF and current membership checks. The latter cannot reassign a purchase to another customer.
+
+## 10 November 2026 — Finance scenario-specific offer
+
+Migration `011_finance_scenario_offer.sql` adds nullable `simulation_bank_offers.scenario_profile_id` with a composite tenant/profile foreign key. Existing rows remain generic. FINANCE_OFFERS/v1 adds an available C fixture/scope for SC01 only, preserving existing offer IDs, pricing/validity and all old outcomes. Existing RLS applies; evaluation selects the exact scenario fixture or the generic one, and rejects ambiguity. No table replacement or destructive seed. See [Finance report](FINANCE_REPAIR_RESULTS_20261110.md).

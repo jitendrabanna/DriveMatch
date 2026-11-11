@@ -1,0 +1,202 @@
+INOFICIA | DriveMatch Architecture gap analysis
+ARCHITECTURE REVIEW / 01
+What matches.
+What is still missing.
+DriveMatch architecture gap analysis
+The application implements a working local demonstration of the salesperson journey in your diagram. Customer
+lookup, financing calculations, document handling, explicit submission and saved history are implemented. The
+external KYC, financial-data, CRM and bank connections remain simulated.
+The central finding
+The workflow shape matches the diagram. Real partner integration and general-purpose OCR do not yet
+match the diagram’s full intended capability.
+Working application Simulated or not connected
+Staff login, scoped customer lookup, saved drafts and exact Financial profiles and lender offers are synthetic database
+money calculations. records.
+Real file upload, ClamAV safety checks, exact-version OCR for recognised samples is fixture extraction. Local
+review and independent durable jobs. receipts are not real CRM or bank receipts.
+Persistent references, frozen submissions, history and No demonstrated real loan approval, disbursement or
+restart evidence. vehicle delivery.
+How to use the three documents
+Read this report for gaps. Use the Functional Test Guide to complete one full cycle and record results. Use the
+Current Technical Specification to understand the code, data and integration boundaries.
+Review scope: D:/DriveMatch; localhost:7180; DEMO / LOCAL_SIMULATOR. No product changes, database reset, live customer lookup or
+external submission were performed for this review.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 1 / 8
+INOFICIA | DriveMatch Architecture gap analysis
+REFERENCE / INTERPRETATION
+Your diagram and the current boundary
+Reference supplied by you. Its feature labels are compared against current code; the picture itself is not evidence that an integration exists.
+Three important distinctions
+1. The arrows to CRM and the selected bank describe outbound delivery. The current app preserves that direction
+and tracks each local destination separately.
+2. The bank box describes work that belongs to the bank. This diagram does not require DriveMatch to build a
+bank underwriting system or to handle money.
+3. The current phase is brand-neutral and uses fictional vehicle/lender masters. Old Maruti-only specifications and
+the retired multi-container runtime are not the current baseline.
+A reference is not a verification result
+A DM reference identifies one purchase. It is not an Aadhaar number, a bank sanction number or proof that a
+lender received the application.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 2 / 8
+INOFICIA | DriveMatch Architecture gap analysis
+MODULE COMPARISON / 1 OF 2
+Customer to permanent lead
+Diagram capability Current implementation Gap / assessment
+Staff login and tablet use Local password login, active branch/role Local workflow implemented. Organization
+checks, server sessions and responsive SSO/MFA and physical-device acceptance
+screens. are not demonstrated.
+Customer creation using One Mobile/Aadhaar/PAN input retrieves a Demo lookup implemented. No live KYC,
+mobile / Aadhaar / KYC scoped synthetic profile. Continue creates Aadhaar, PAN or mobile verification
+API or reuses an internal draft. provider.
+Retrieve customer financial Database-backed income, obligations, Synthetic only. No RBI, ULI, CIBIL or AA data
+/ eligibility details existing EMI and illustrative score; retrieval in this candidate.
+versioned declared edits.
+Check eligibility and Server evaluation, all lender outcomes, Demo rules/offers implemented. No
+compare banks exact EMI/fee totals, expiry and stale-result personalized lender-issued quote or real
+protection. eligibility decision.
+Select bank and create Atomic selection, permanent Implemented locally. A reference is
+unique reference DM-year-sequence, checklist and history; allocated at selection, not at customer
+idempotent repeats. search. No dispatch yet.
+Select vehicle / financing Branch-enabled fictional catalogue, frozen Implemented demo data. No authorized
+request quotation and loan/down-payment dealer/OEM price feed; no current
+invariant. market-price claim.
+Source anchors
+Customer: api/src/modules/customer/{lookup-flow,lookup-match,service}.ts; Identity: modules/identity; Catalogue: modules/catalogue;
+Eligibility: modules/eligibility; Application: modules/application. Current Customer tests: LOOKUP, PROFILE, STATE, ERROR, SEED and
+ACCESS groups in the 05 Nov acceptance folder.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 3 / 8
+INOFICIA | DriveMatch Architecture gap analysis
+MODULE COMPARISON / 2 OF 2
+Documents, destinations and status
+Diagram capability Current implementation Gap / assessment
+Scan / upload documents Real PDF/PNG/JPEG bytes; immutable Implemented locally. Direct
+versions, size/type/decode limits and hardware-scanner control is not provided.
+actual ClamAV verdicts. Physical camera testing is pending.
+OCR extracts document Recognised generated sample hash maps Partial match to diagram. General-purpose
+fields to persisted expected fields. Unknown files OCR on arbitrary showroom scans is not
+require manual transcription. implemented in this phase.
+Match to DM reference; Review stores exact original version/hash, Implemented locally. Original fields and
+retain original corrected fields, reason and purchase. bytes are preserved; a name alone cannot
+Known mismatches block. confirm a match.
+Send lead and documents Recipient allowlist and exact document Real CRM adapter, external
+to dealer CRM bindings; local payload integrity checked; attachment/resolver acceptance and
+separate job/receipt. corrective contract are absent.
+Send to selected Separate allowlist, permission, job, Real bank intake/document route and
+participating bank attempts and local receipt under one DM business acceptance are absent.
+reference.
+Track status / complete Internal timeline, immutable snapshot and Technical delivery status only. No real
+customer record two independent local delivery states. sanction, disbursement or dealer-delivery
+event is inferred.
+Security and audit Server permissions, tenant RLS, private Local controls exist. Production
+files, origin/CSRF protection and redacted security/retention/key-provider acceptance
+history. remains separate.
+Outbound implementation: modules/outbound/service.ts and modules/simulation/service.ts. The local simulator writes a receipt bound to
+the submission and payload hash; it makes no CRM/bank network call and does not prove an external attachment copy.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 4 / 8
+INOFICIA | DriveMatch Architecture gap analysis
+PRIORITISED GAPS
+What must be resolved before a real pilot
+ID / priority Missing capability Closure evidence / responsible role
+G01 / Critical Authorized identity and financial-data Business + provider: selected vendor, lawful access
+route. arrangement, sandbox contract/test subjects;
+demonstrate approved retrieval and scoped display.
+G02 / Critical Real participating lender offers and Bank integration owner: quote/intake/document
+intake. contracts, idempotency, receipt lookup, sandbox business
+acceptance for each launch lender.
+G03 / Critical Real dealer CRM delivery and CRM owner: mandatory field mapping, external IDs,
+attachment acceptance. document mechanism, exact-version receipt and
+acceptance-after-timeout recovery.
+G04 / High General OCR for non-fixture showroom Document owner: approved engine/corpus, held-out field
+scans. accuracy, abstention, latency and review thresholds.
+G05 / High Real customer authorization / contact Product + compliance + provider: actual notice and
+verification. recipient consent, channel contract and private
+verification. Local lookup is not legal consent.
+G06 / High Production staff identity and IT/security: selected SSO/MFA, offboarding acceptance,
+operational controls. private storage/key recovery, approved backup
+destination and monitoring.
+G07 / High Actual tablet/camera and independent QA + sponsor: named device/OS/browser, trusted HTTPS,
+acceptance. camera/interruption, approved security/load acceptance.
+G08 / Medium Authorized catalogue and prices. Dealer/OEM: maintained source, effective dates, update
+ownership and approved import/feed.
+G09 / Medium Bank/dealer completion visibility, if Product + partners: decide status/action contracts and
+later required. ownership. Do not add a loan-origination or
+funds-handling module implicitly.
+Priorities are architecture review recommendations, not a claim that the demo phase authorized production work. Missing contracts must
+not be replaced with invented APIs or simulator receipts.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 5 / 8
+INOFICIA | DriveMatch Architecture gap analysis
+ARCHITECTURE BOUNDARY
+What really happens after Submit
+Salesperson browser
+Customer → Vehicle → Finance → Documents → Review
+DriveMatch API + PostgreSQL
+Validate current staff, terms, exact files and separate sharing choices.
+One frozen submission
+One snapshot + one outbox event + two destination submissions.
+DriveMatch worker
+Read hashes, recheck permission, use stable keys and bounded retries.
+Local CRM simulator Local bank simulator
+Stores a synthetic receipt for its payload. No external CRM Stores a synthetic receipt independently. No bank
+call. underwriting.
+What this proves
+The app can prove its own transaction, permission, integrity and recovery logic locally. A CRM error must not repeat
+a successful bank destination, and the reverse must also hold.
+What this does not prove
+A local receipt does not prove that a real CRM has stored a document or that a real lender has accepted, approved
+or disbursed a loan. Remote document copies, corrections and deletion need the partner’s contract and evidence.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 6 / 8
+INOFICIA | DriveMatch Architecture gap analysis
+EVIDENCE AND FRESHNESS
+What was checked, and when
+Evidence Result / limit
+Fresh review checks - 05 Nov Typecheck: PASS; unit tests: 18 PASS; ARCH01-04: 4 PASS; localhost:7180: HTTP 200;
+2026 source/runtime fingerprint: MATCH. All successful rerun commands exit 0.
+Same-candidate prior acceptance 38 Customer API/database groups, 9 staff checks, 64 Customer browser cases, 2
+- 05 Nov 2026 complete downstream browser journeys, restart and seed reapplication: recorded
+PASS. Not rerun in this document review.
+Original T01-T40 - 23 Oct 2026 Historical register: 38 PASS, T30 BLOCKED (Firefox limitation), T31 NOT_RUN
+(physical devices). This is an older candidate, not 95% current production
+completion.
+Browser / live-provider boundary Firefox latest probe BLOCKED with spawn UNKNOWN. Physical devices NOT_RUN.
+No live provider acceptance is established.
+Review method Read relevant UI/backend/migration/worker code and current documentation;
+inspected actual saved browser screenshots. No customer data or deployment
+configuration was changed.
+Documentation discrepancies to avoid
+Older instructions still describe scenario selection, consent role-play and OTP before profile retrieval. Those are no
+longer the current Customer screen. Legacy routes remain for existing records/tests. T03-T05 therefore remain
+historical legacy tests; they are not steps a presenter must complete in the simplified lookup journey.
+The old API handover’s route count predates the four Customer lookup/Continue routes. Use the current
+controllers and OpenAPI output for the endpoint set.
+Candidate source SHA-256: bf53bd88a3932a35e55443bde5be6e97ddc6b3ea78d7e3ad513825dead72d02d
+Evidence: test-results/customer-acceptance-20261105/acceptance-summary.json; candidate-final.json;
+docs/CUSTOMER_HANDOFF_ACCEPTANCE_20261105.md. Fresh fingerprint: test-results/candidate-manifest.json. Repository contains
+uncommitted/untracked work; Git HEAD alone is not the candidate identity.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 7 / 8
+INOFICIA | DriveMatch Architecture gap analysis
+DECISIONS AND NEXT ACTIONS
+Use the demo now; plan integrations explicitly
+For your next functional test
+1. Use the supplied Functional Test Guide and start with Asha’s synthetic mobile 0000000001. Use a new purchase
+only when intentionally testing a new cycle.
+2. Finish all three document reviews before accepting sharing. Keep the same DM reference from bank selection
+through delivery/history.
+3. Record actual result, screenshot and reference for each test. A blocked preflight is correct behavior when a
+required document or permission is missing.
+For a real pilot
+1. Name the dealer CRM instance and participating lenders. Obtain their actual sandbox documents, allowed test
+subjects and authentication requirements.
+2. Choose the permitted identity/financial-data arrangement. A mobile/Aadhaar/PAN entry alone does not provide
+access to all customer loans or income.
+3. Agree document custody, real consent, staff identity, storage, retention and operational ownership before
+enabling any real recipient.
+4. Test each external integration independently, then test the complete journey. Keep the local demo label until
+actual partner and release acceptance exist.
+Readiness conclusion
+Suitable for supervised local synthetic demonstrations of the implemented journey. Not ready for real
+customer KYC/financial retrieval, real CRM/bank submission or production loan processing.
+Source map for review
+Runtime/code: api/src/modules, api/src/shared, web/app, shared, migrations/001-010, compose.yaml and package-lock.json. Product/test
+context: docs/DEMO_GUIDE.md, DEMO_CUSTOMER_LOOKUP.md, API_CONTRACT.md, TEST_REGISTER_20261023.md and
+CUSTOMER_HANDOFF_ACCEPTANCE_20261105.md. The companion technical specification describes the current implementation; it does
+not silently expand scope.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 8 / 8

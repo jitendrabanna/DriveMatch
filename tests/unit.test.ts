@@ -1,6 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {calculate,quoteTotal,money} from '../api/src/finance.js';
+import {independentFinance} from './independent-finance.js';
+test('FIN_ACCEPT_H third-bank totals match independent rational amortization',()=>{
+ const expected=independentFinance('650000.00','9.0000',60,'2000.00','18.0000');
+ assert.equal(expected.emi,'13492.93');assert.equal(expected.final_instalment,'13493.02');assert.equal(expected.total_repayment,'809575.89');assert.equal(expected.fee_tax,'360.00');assert.equal(expected.cash_outflow,'811935.89');
+ assert.deepEqual(calculate('650000.00','9.0000',60,'2000.00','18.0000'),expected);
+});
 test('T09/T11 golden quote and independently calculated BigInt schedule',()=>{
 assert.equal(quoteTotal({ex_showroom:'720000',registration:'60000',insurance:'30000',accessories:'10000',other_charges:'5000',discount:'5000'}),'820000.00');
 // Independent integer-rational oracle: no Decimal and no production calculator reuse.

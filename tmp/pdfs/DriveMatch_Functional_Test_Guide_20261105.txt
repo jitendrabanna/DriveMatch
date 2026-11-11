@@ -1,0 +1,558 @@
+INOFICIA | DriveMatch Functional test guide
+FUNCTIONAL TEST GUIDE / 02
+Test one complete
+customer journey
+Simple steps. Clear expected results.
+Use this guide to test the current local DriveMatch application. Start with the successful cycle, then try the error and
+recovery cases. All customer identities, offers and destination receipts in this guide are synthetic.
+Start here
+Run D:/DriveMatch/Start-DriveMatch.ps1, then open http://localhost:7180. Sign in as riya. Read the
+current password from D:/DriveMatch/.local/DEMO_ACCESS.txt. This report does not include passwords.
+What a successful cycle means
+You find a customer, save a vehicle quote, compare finance, select a lender, get one DM reference, upload and
+review three documents, accept two sharing choices, submit once and see two local delivery results. You can
+reopen that same saved purchase.
+Where to go What you will find
+Pages 2-3 Journey diagram and synthetic test data.
+Pages 4-7 One full cycle, document review, blocked buttons and saved-history checks.
+Pages 8-17 UAT01-UAT40: repeatable tests with steps and expected results.
+Pages 18-20 Original T01-T40 mapping, execution evidence and result sheet.
+UAT IDs are a presenter test set, not replacements for the original T01-T40. Manual results start NOT_RUN. Earlier automated passes do
+not fill in your manual results.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 1 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST DIAGRAM
+The full cycle in simple English
+1. Sign in → New application
+Use riya and check the assigned showroom.
+2. Enter one customer identifier → Enter
+See the matching profile; Continue to Vehicle saves a draft.
+3. Vehicle → Save quotation
+Choose the vehicle and confirm the on-road total.
+4. Finance → Compare → Confirm selection
+Choose an available complete offer. Write down the new DM reference.
+5. Documents → Upload → Review each file
+Booking, token and application must each be safe and confirmed.
+6. Review → Accept both sharing choices
+Correct the linked blockers, then submit once.
+Dealer CRM card Selected bank card
+Check its own local receipt and attempts. Check its own local receipt and attempts.
+Finish the test
+Refresh the page. Open Leads and search for your DM reference. Open the same purchase. The reference,
+documents and delivery history must still be there.
+Two different save points
+Continue to Vehicle saves an internal draft. Confirm selection & create lead creates the permanent DM
+reference. Only Submit to both local destinations queues delivery.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 2 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST DATA
+Use these fictional customers
+Keep the leading zeroes. Enter only one value at a time. Any of the three values in one row must return the same
+customer and financial profile.
+Customer Mobile Aadhaar PAN
+Asha 0000000001 000000000001 DEMOA0001A
+Esha 0000000005 000000000005 DEMOA0005A
+Neha 0000000012 000000000012 DEMOA0012A
+Omar 0000000013 000000000013 DEMOA0013A
+Priya 0000000014 000000000014 DEMOA0014A
+Ravi 0000000015 000000000015 DEMOA0015A
+Customer Net income Other income Obligations Existing EMI Score
+Asha 80,000 0 2,000 10,000 760
+Neha 120,000 5,000 4,000 15,000 805
+Omar 65,000 10,000 3,000 12,000 725
+Priya 28,000 0 5,000 14,000 640
+Ravi 95,000 Not supplied 2,500 0 Not supplied
+Amounts are INR per month. These are seeded source values, not live credit reports. Saved declared corrections can make a resumed
+application differ from its original source; view profile history before reporting a mismatch.
+Do not confuse customer and failure scenario
+Searching for Esha does not trigger a CRM failure. The simplified lookup uses normal local delivery behavior.
+Failure/timeout scenarios require the existing developer test fixtures; they are not dropdown choices in New
+application.
+Record before starting
+Tester: ____________________ Date: ____________________
+Browser / size: ________________________________________
+Draft / DM reference: ____________________________________
+Do not include passwords, real identifiers or real financial documents in evidence. “Not supplied” is unknown; 0 is a known zero.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 3 / 20
+INOFICIA | DriveMatch Functional test guide
+HAPPY CYCLE / FIRST HALF
+Customer → Vehicle → Finance
+1. Click New application. The heading is Customer Details. There is one input and no scenario chooser.
+2. Type 0000000001 and press Enter. Wait for Asha’s profile. Check net income 80,000, other income 0, obligations
+2,000, EMI 10,000 and score 760.
+3. Click Continue to Vehicle. A draft is saved. Do not expect a permanent DM reference yet.
+4. In Vehicle choose Demo Aurora / City / Comfort / Blue. Save the quotation. For this fixture the on-road total is
+INR 820,000. If your selected variant gives another total, correct the vehicle choice or use matching finance inputs.
+5. In Finance enter loan 650000.00, down payment 170000.00 and 60 months. Click Save inputs & compare.
+Loan + down payment must equal the saved total.
+6. Read all offers. Bank A and Bank B have complete selectable offers in the success fixture. Bank C remains visible
+as unavailable. Choose Demo Bank A using Confirm selection & create lead.
+7. Write down your own new DM-year-sequence. Continue in this same purchase. Selection alone sends nothing
+to either destination.
+Bank A golden example
+Item Expected value
+Annual fixed rate / tenure 8.20% / 60 months
+Regular EMI / final instalment INR 13,241.96 / INR 13,241.97
+Total instalments INR 794,517.61
+Upfront processing fee + illustrative tax INR 2,000 + INR 360
+Loan cash outflow, excluding down payment INR 796,877.61
+If offers or the quotation expired, save a current quotation and compare again. Do not use a screenshot from an older purchase as a
+current price or offer.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 4 / 20
+INOFICIA | DriveMatch Functional test guide
+HAPPY CYCLE / DOCUMENTS
+Upload is only the first half of document work
+1. Open Documents. Click Get demo sample documents. Download the booking, token and application files for
+your current DM reference.
+2. Upload booking-DM-....pdf into Booking form; token-DM-....pdf into Token receipt; application-DM-....pdf
+into Application form. Each file must belong to this purchase and quotation.
+3. Wait for safety processing. Then open Review exact version on each card. Compare the original with the
+reference, customer code, amount and date.
+4. Enter a review reason such as Checked all fields against this original. Use the date picker for the document’s
+date. Click Confirm exact version and purchase. Return to the checklist and repeat for the other two files.
+5. Confirm all three current versions are ready to include. Click Review submission. Generating or uploading
+samples does not automatically approve them.
+Actual 05 Nov browser test capture, cropped to the document controls. Its displayed purchase is an example; always use your own newly
+generated reference.
+If the file is not a recognised sample
+Manual transcription may be required. Read the original and enter its real fields. Do not guess an unreadable
+value. A known wrong-purchase sample needs a correct replacement; changing its filename does not fix it.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 5 / 20
+INOFICIA | DriveMatch Functional test guide
+WHEN BUTTONS ARE DISABLED
+Make the Review screen ready
+Selected lender is missing or stale?
+Go to Finance, save/compare current inputs and confirm the offer.
+A required document is missing?
+Go to Documents and upload the matching file for this purchase.
+Uploaded safely, but review is required?
+Open Review exact version; confirm fields, reason and exact purchase.
+Safety blocked or replacement required?
+Read the reason. Retry safety only when available; replace wrong files.
+No evidence blockers remain?
+Return to Review; use Recheck current evidence.
+Accept dealer sharing, then accept bank sharing
+Both permissions must say GRANTED for the current version.
+Then submit once
+When all checks pass and both permissions are granted, click Submit to both local destinations. If you
+changed a quote, offer or file, review and accept the changed scope again.
+What to send when reporting a problem
+Send the DM reference, the exact blocker text, browser name and a screenshot of the checklist/Review area. Do not
+start another lead just to hide a blocked document. Do not send passwords or real customer data.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 6 / 20
+INOFICIA | DriveMatch Functional test guide
+HAPPY CYCLE / FINISH
+Submit, check both results and reopen
+Actual 05 Nov test capture: all checks pass, both permissions are GRANTED, and Submit is available. The sample reference in this image is
+not a value to reuse.
+1. Click Submit to both local destinations. Open Delivery & history and inspect both destination cards. Each
+success should read SIMULATED_SENT with its own receipt.
+2. Refresh the page, return to Leads and search for your DM reference. Open it. This is what “reopen saved work”
+means; do not click New application.
+3. Sign out, sign in and reopen that reference again. Saved files and frozen terms must remain. A local delivery
+result does not mean loan approval or disbursement.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 7 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST CASES / 01-04
+Run, observe and record
+UAT01 | Sign in and check branch
+Manual / T01; T40
+Before: App is ready; use riya.
+Do: Sign in; read the showroom name; open Dashboard.
+Expect: Only the assigned showroom is available; persisted counts and recent work load.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT02 | Reopen saved work
+Manual / T29
+Before: Have one saved draft or DM reference.
+Do: Sign out and in; open Leads; search the reference; open the result.
+Expect: The same purchase and saved step appear. No new purchase is created.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT03 | Start directly at Customer Details
+Manual / Customer acceptance 1
+Before: Start from Dashboard.
+Do: Click New application. Do not enter anything yet.
+Expect: One identifier input and a concise empty state appear. No scenario, OTP or profile-role-play controls.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT04 | Mobile, Aadhaar and PAN agree
+Manual / SEED01; PROFILE01
+Before: Use a new unsaved Customer page.
+Do: Search Asha by each of her three identifiers, one after another.
+Expect: All searches return Asha and the same source profile. Search does not allocate a DM reference.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 8 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST CASES / 05-08
+Run, observe and record
+UAT05 | Different customers, different profiles
+Manual / SEED03
+Before: Use the test-data table.
+Do: Search Asha, Neha and Omar. Compare each financial summary with the table.
+Expect: Names and source figures change correctly. There is no default Asha fallback.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT06 | Zero is different from missing
+Manual / PROFILE01-03
+Before: Use Ravi and Asha.
+Do: Search Ravi; inspect other income, score and EMI; search Asha.
+Expect: Ravi: other income/score Not supplied, EMI zero. Asha: other income zero, not missing.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT07 | Invalid and unknown identifiers
+Manual / ERROR01-02
+Before: Use an unsaved Customer page.
+Do: Try abc; then valid synthetic-format mobile 0000000999.
+Expect: Invalid format gives a field error. Unknown shows No customer record found. No profile or Continue is
+available.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT08 | Clear previous results on input change
+Manual / Customer race tests
+Before: Load Asha.
+Do: Change the input to Neha without pressing Enter; then press Enter repeatedly.
+Expect: Asha clears immediately; Continue is unavailable until Neha loads. No duplicate in-flight lookup; latest
+result wins.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 9 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST CASES / 09-12
+Run, observe and record
+UAT09 | Continue saves exactly one draft
+Manual + API / STATE02-03
+Before: Load Asha successfully.
+Do: Click Continue to Vehicle; wait; refresh; return to Customer. For concurrency, developer runs STATE02-03.
+Expect: One draft and the correct customer/profile survive. No permanent DM reference yet.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT10 | One customer, two purchases
+Manual / T07
+Before: Keep the first saved purchase reference.
+Do: Use New application, search Asha and Continue again. Compare both saved purchases.
+Expect: Separate drafts. When both are selected later, references and document bindings stay separate.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT11 | Saved profile correction and history
+Manual / T06
+Before: Use a disposable unsubmitted test purchase.
+Do: Open Edit profile details / view history; change declared income; enter a reason; save and reopen.
+Expect: Correction and history persist on this purchase. Source master is unchanged; dependent comparisons
+become stale.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT12 | Save the golden vehicle quote
+Manual / T08-09
+Before: Customer is saved.
+Do: Choose Demo Aurora / City / Comfort / Blue; save. Inspect the components and total.
+Expect: Frozen quote total is INR 820,000 for this fixture. Expired or unavailable prices must not silently become
+current.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 10 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST CASES / 13-16
+Run, observe and record
+UAT13 | Reject invalid finance inputs
+Manual / T10
+Before: Golden quote is saved.
+Do: Try loan 650000 and down payment 100000; then a negative amount. Correct to 650000 and 170000.
+Expect: Invalid totals/negative values show errors. Only valid totals can be evaluated; no silent adjustment.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT14 | Compare the golden finance example
+Manual / T11-13
+Before: Use golden quote and 60 months.
+Do: Save inputs & compare. Inspect Bank A’s rate, EMI, final instalment, fees, tax and total cash outflow.
+Expect: Values match page 4. Other lender outcomes stay visible, including unavailable results.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT15 | Selection allocates one reference
+Manual + API / T14
+Before: Have current complete offers.
+Do: Confirm Bank A; record the DM reference. Repeat the same action if offered; refresh.
+Expect: Same reference and current selection. One checklist revision; no outbound delivery at selection.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT16 | Changed inputs invalidate stale offers
+Manual / T12
+Before: A lender is selected; not submitted.
+Do: Change loan/down payment while keeping the quote total, save comparison, then return to Review.
+Expect: Old offer/permission cannot approve new terms. Re-select a current offer; permanent reference remains
+the same.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 11 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST CASES / 17-20
+Run, observe and record
+UAT17 | Download correctly named samples
+Manual / S09; T18
+Before: Permanent reference and current quote exist.
+Do: Click Get demo sample documents; download all three. Open the PDFs.
+Expect: Distinct booking-, token- and application- filenames contain your DM reference; contents match this
+purchase.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT18 | Upload and review every required file
+Manual / T15; T18
+Before: Use the current three samples.
+Do: Upload each into its matching card; wait for safety; open Review exact version; check fields/reason/date;
+confirm.
+Expect: Each current version is safe and confirmed for this purchase. Upload alone does not mark it ready.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT19 | Wrong purchase sample is blocked
+Manual / T19
+Before: Two unsubmitted test purchases, A and B.
+Do: Upload A’s booking sample to B’s Booking form card. Attempt review.
+Expect: Mismatch/replacement reason appears. Editing the filename or customer name cannot approve the wrong
+purchase.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT20 | Replacing a file invalidates approval
+Manual / T20
+Before: One document is already reviewed.
+Do: Upload a new current sample/version to that same card, then open Review.
+Expect: New immutable version exists; old bytes/history remain. New version needs review and renewed sharing
+scope.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 12 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST CASES / 21-24
+Run, observe and record
+UAT21 | Missing required file blocks submission
+Manual / T21
+Before: Use a selected lead with one document omitted.
+Do: Open Review; read the submission checks; follow the missing-file link.
+Expect: Missing file is named. Submit is disabled. Linked navigation opens the relevant step.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT22 | Give separate sharing permissions
+Manual / T21
+Before: All three files are safe and confirmed; terms current.
+Do: Accept dealer sharing only; observe bank permission; then accept bank sharing.
+Expect: One choice does not grant the other. Submit requires both current-scope permissions.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT23 | Submit creates two independent deliveries
+Manual / T22; T25
+Before: All preflight checks pass; both choices granted.
+Do: Click Submit once; inspect Delivery & history and the frozen summary.
+Expect: One frozen purchase; one CRM card and one selected-bank card. Local success is SIMULATED_SENT, never
+a sanction.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT24 | Refresh after submission
+Manual / T22; T26
+Before: Submission has completed locally.
+Do: Refresh; close and reopen the reference from Leads. Inspect files and original quote.
+Expect: Same snapshot/reference/versions and receipts. No duplicate delivery or editable submitted snapshot.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 13 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST CASES / 25-28
+Run, observe and record
+UAT25 | Document preview and calendar entry
+Manual / S10; T18
+Before: Open a safe document review.
+Do: Use Original/Review fields tabs in portrait; inspect the date picker; enter the original’s date and review reason.
+Expect: Preview and fields remain usable. Invalid dates fail with a clear message; correct calendar date is saved.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT26 | Sign out and cross-tenant access
+Manual + API / T02; T27-28
+Before: Use synthetic purchases only.
+Do: Copy Riya’s purchase page URL; sign out; sign in as boundary; open that URL. Then sign out.
+Expect: Riya’s purchase/files are not shown. Back navigation after logout does not restore authorized access.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT27 | Narrow, tablet and desktop layouts
+Manual / T30
+Before: Use a browser’s responsive viewport tool.
+Do: Check 390x844, 768x1024, 1024x768, 1440x900 and 1920x1080; use Tab/Enter.
+Expect: Costs, buttons, errors and focus remain visible. Portrait review uses tabs. This is not physical-device
+acceptance.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT28 | Restart without losing saved work
+Manual, coordinate downtime / T32
+Before: Have a completed synthetic purchase; note reference/receipts.
+Do: Run Stop-DriveMatch.ps1; run Start-DriveMatch.ps1; sign in; reopen the reference.
+Expect: Same saved customer, files, snapshot and successful deliveries. Do not reset data or use down -v.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 14 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST CASES / 29-32
+Run, observe and record
+UAT29 | Inactive staff and assignment dates
+Developer / ACCESS01-09; T01
+Before: Isolated identity fixtures; do not disable riya.
+Do: Run Test-DriveMatch-StaffAccess.ps1; inspect results and the before/after presenter comparison.
+Expect: Revoked/inactive/not-yet-valid/expired assignment requests are denied. Presenter accounts remain
+unchanged.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT30 | Ambiguous lookup and stale response
+Developer / ERROR; STATE; browser race
+Before: Isolated tests; no master corruption.
+Do: Run lookup error/state/browser race suites with ambiguity and delayed-response fixtures.
+Expect: Ambiguity refuses a choice; late response cannot replace newer data; search creates no business draft.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT31 | Unsafe files and unavailable scanner
+Developer / T16-17
+Before: Approved harmless AV test signature; isolated test files.
+Do: Run document boundary tests for false MIME, limits, malformed data, scanner outage/stale definitions.
+Expect: Files stay quarantined/blocked; no ordinary preview, OCR or outbound inclusion until safe. Do not upload
+malware.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT32 | Interrupted upload and response loss
+Manual + API / T15
+Before: Use a disposable test lead and a sample PDF.
+Do: Interrupt network only for this browser; reconnect; inspect the saved card; use Retry interrupted upload if
+shown.
+Expect: Same reservation/version on retry. After navigation, inspect saved state before selecting a file again.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 15 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST CASES / 33-36
+Run, observe and record
+UAT33 | CRM fails; bank succeeds
+Developer / T23; SC05
+Before: Use isolated versioned failure fixture.
+Do: Run SC05; observe bank success and CRM retry; inspect destination attempts.
+Expect: Only CRM retries within budget. The successful bank submission/receipt is unchanged.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT34 | Bank fails; CRM succeeds
+Developer / T23; SC05B
+Before: Use isolated inverse fixture.
+Do: Run SC05B; observe CRM success and bank retry.
+Expect: Only bank retries. CRM success is not repeated or replaced.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT35 | Acceptance then timeout
+Developer / T24; SC06
+Before: Use local acceptance-timeout fixture.
+Do: Run SC06; inspect UNKNOWN_RECEIPT, persisted simulator receipt and reconciliation.
+Expect: Receipt lookup resolves uncertainty using the same key. No second creation or phantom sanction.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT36 | Changed permission / withdrawal
+Developer / T38
+Before: Isolated queued submission fixture.
+Do: Withdraw before a queued destination runs; compare unsent and already-accepted destinations.
+Expect: Unsent sharing is blocked. Completed receipt/history stays; remote deletion is not claimed.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 16 / 20
+INOFICIA | DriveMatch Functional test guide
+TEST CASES / 37-40
+Run, observe and record
+UAT37 | Expired offer or missing fee
+Developer / T12-13; SC10
+Before: Versioned expiry/missing-fee fixtures.
+Do: Run expiry and SC10 comparison tests. Do not alter presenter masters.
+Expect: Expired result cannot be selected. Unknown fee is not zero; incomplete offer remains visible with a reason.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT38 | Lease crash and retry exhaustion
+Developer / T35
+Before: Isolated worker test scope.
+Do: Run lease-recovery/exhaustion tests; inspect attempts, stable payload and successful destination.
+Expect: Recovery preserves idempotency; three-attempt budget is bounded. Success is not reset to force a retry.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT39 | Backup / isolated restore / repeat seed
+Developer / T32; T37
+Before: Use test-owned restore destination; keep live data intact.
+Do: Run documented encrypted backup and isolated restore validation; compare hashes/mappings/receipts; repeat
+versioned seed.
+Expect: Originals and frozen evidence agree; success is not replayed; seeds do not duplicate or erase saved work.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+UAT40 | Real devices and real partner acceptance
+External acceptance / T31; G01-07
+Before: Actual named devices and approved sandbox contracts required.
+Do: Record device/OS/browser camera results separately. Test each contracted provider only when authorized.
+Expect: Leave NOT_RUN/BLOCKED until actual evidence exists. Desktop emulation and local receipts do not pass
+these gates.
+Result: PASS / FAIL / BLOCKED / NOT_RUN Reference / evidence: __________________
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 17 / 20
+INOFICIA | DriveMatch Functional test guide
+ORIGINAL SOURCE COVERAGE
+T01-T40 are retained / 01-20
+Historical status is from 23 Oct 2026, not a fresh run. The UAT column links this guide; it does not change the original test ID or result.
+T03-T05 describe legacy onboarding, not today’s required lookup steps.
+ID 23 Oct Source assertion (shortened) Guide / test route
+T01 PASS Active demo staff logs in UAT 01,29
+T02 PASS Alter tenant, role or application ID in a request UAT 26
+T03 PASS No consent selected: no simulated profile retrieval. Reject or Current lookup replaces legacy profile
+withdraw remains visible and blocks... consent
+T04 PASS Success, invalid code, expired challenge and locked challenge Legacy verification API only
+scenarios persist
+T05 PASS Reused or superseded OTP cannot verify Legacy verification API only
+T06 PASS Scenario prefill and staff edits preserve provenance UAT 05,06,11
+T07 PASS Same customer starts two purchases UAT 10
+T08 PASS Inactive brand/variant, expired or wrong-branch price cannot UAT 12
+produce a current usable quote.
+T09 PASS Price components sum exactly UAT 12,13
+T10 PASS Principal + down payment = approved on-road total UAT 13
+T11 PASS Zero-interest boundary and final rounded instalment match UAT 14
+Decimal schedule
+T12 PASS Changing profile/quote/loan invalidates old result hash UAT 16,37
+T13 PASS Unavailable/ineligible/review-required lenders remain visible UAT 14,37
+T14 PASS Double-click Select returns one selection operation, one UAT 15
+permanent DM reference and one checklist...
+T15 PASS Persisted upload survives refresh UAT 18,32
+T16 PASS Fake MIME, traversal filename, malformed PDF, over-size/page UAT 31
+limit and infected test file are...
+T17 PASS Scanner unavailable/stale: not clean UAT 31
+T18 PASS OCR source fields remain immutable UAT 18,25
+T19 PASS Ambiguous ref or other customer match cannot synchronize UAT 19
+T20 PASS Replace file: prior review/match/share permission cannot UAT 20
+approve new version. Required review...
+Full original assertions and executed evidence: docs/TEST_REGISTER_20261023.md. Latest Customer lookup acceptance:
+docs/CUSTOMER_HANDOFF_ACCEPTANCE_20261105.md. T40 covers the canonical startup URL. Performance claims require separate
+measured evidence.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 18 / 20
+INOFICIA | DriveMatch Functional test guide
+ORIGINAL SOURCE COVERAGE
+T01-T40 are retained / 21-40
+Historical status is from 23 Oct 2026, not a fresh run. The UAT column links this guide; it does not change the original test ID or result.
+T03-T05 describe legacy onboarding, not today’s required lookup steps.
+ID 23 Oct Source assertion (shortened) Guide / test route
+T21 PASS Missing mandatory document, expired result or wrong-bank UAT 21,22
+permission blocks submit with actionable...
+T22 PASS Duplicate Submit, two tabs and refreshed response produce one UAT 23,24
+snapshot/event and exactly two...
+T23 PASS CRM fails/bank succeeds: retry CRM only UAT 33,34
+T24 PASS Timeout after simulated acceptance stays uncertain UAT 35
+T25 PASS Technical accepted/sent/pending are not UAT 23
+sanction/disbursement. No callback or bank-decision UI exists.
+T26 PASS Old submitted snapshot unchanged by profile/price/rule edits UAT 24
+T27 PASS Cross-tenant, expired-session and unauthorized file UAT 26
+resolver/download access denied.
+T28 PASS Logout clears session and sensitive client state UAT 26
+T29 PASS Refresh/resume uses saved server state UAT 02,32
+T30 BLOCKED Desktop and tablet complete identical journey UAT 27
+T31 NOT_RUN Physical device camera permission/rotation/capture/file UAT 40
+fallback/stream cleanup tested only on...
+T32 PASS Application restart preserves data/files/job states UAT 28,39
+T33 PASS Dashboard and list counts match same scoped database cohort UAT 01,02
+T34 PASS Simulation rejects production hosts, credentials, dataset Developer boundary tests
+mismatch and synthetic-to-real transfer
+T35 PASS Crash/expired lease and retry exhaustion preserve attempts UAT 38
+T36 PASS Canary secrets/OTP/document contents absent from logs Developer redaction tests
+T37 PASS Repeat same seed version without duplicating masters or UAT 39
+deleting user-created demo applications.
+T38 PASS Withdraw while queued: unsent sharing blocked UAT 36
+T39 PASS Readable messages replace generic Bad Request UAT 07,08,21
+T40 PASS One canonical URL works after documented start UAT 01,28
+Full original assertions and executed evidence: docs/TEST_REGISTER_20261023.md. Latest Customer lookup acceptance:
+docs/CUSTOMER_HANDOFF_ACCEPTANCE_20261105.md. T40 covers the canonical startup URL. Performance claims require separate
+measured evidence.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 19 / 20
+INOFICIA | DriveMatch Functional test guide
+EVIDENCE AND RESULT SHEET
+Keep your manual result separate from
+automation
+Evidence basis: current code and the 05 Nov 2026 Customer acceptance run. This review reran type checks, 18 unit
+checks and ARCH01-04, verified localhost HTTP 200 and matched running sources to the checkout. It did not rerun
+the full browser, restore or partner test suites.
+Recorded evidence Status
+05 Nov same-candidate Customer browser tests 64 PASS across Chromium / WebKit; not rerun in
+this review.
+05 Nov full downstream journeys 2 PASS at 1440x900, Chromium / WebKit; not rerun
+here.
+Latest Firefox probe BLOCKED: browserType.launch: spawn UNKNOWN.
+Actual tablets / iPad / mobile camera NOT_RUN; named physical devices and controlled
+HTTPS needed.
+Copy this record for any failed test
+Field Your entry
+Test ID / scenario ________________________________________
+Tester / date / browser / size ________________________________________
+Draft or DM reference ________________________________________
+Steps actually taken ________________________________________
+________________________________________
+Expected / actual result ________________________________________
+________________________________________
+Screenshot / error text / evidence path ________________________________________
+Result and next owner PASS / FAIL / BLOCKED / NOT_RUN
+________________________________________
+Testing rules
+Use new synthetic purchases for mutation tests. Reopen the same purchase to test persistence. Coordinate
+stop/restart with other presenters. Do not edit database rows to make a test pass, reset the app, change retry
+budgets or use real identifiers.
+Evidence root: D:/DriveMatch/test-results/customer-acceptance-20261105. The 40 UAT cases in this guide have not been manually
+executed by this document review. Record your results; do not pre-mark them PASS.
+INOFICIA | DRIVEMATCH • 05 NOV 2026 • LOCAL DEMONSTRATION 20 / 20

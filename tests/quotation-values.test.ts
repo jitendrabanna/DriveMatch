@@ -1,0 +1,7 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {quotationValues,quotationExpiry,sameCurrentQuote} from '../api/src/modules/catalogue/quotation-values.js';
+const price={id:'price',colour:'Blue',ex_showroom:'720000.00',registration:'60000.00',insurance:'30000.00',accessories:'10000.00',other_charges:'5000.00',discount:'5000.00'};
+test('Read-only and saved quotations share exact component arithmetic',()=>{assert.equal(quotationValues(price).on_road_total,'820000.00');assert.equal(quotationValues({...price,discount:'4999.99'}).on_road_total,'820000.01');assert.throws(()=>quotationValues({...price,discount:'900000.00'}));});
+test('Validity uses the earlier of source expiry and 24 hours',()=>{const now=Date.parse('2026-11-10T00:00:00Z');assert.equal(quotationExpiry('2026-12-01',now).toISOString(),'2026-11-11T00:00:00.000Z');assert.equal(quotationExpiry('2026-11-10T01:00:00Z',now).toISOString(),'2026-11-10T01:00:00.000Z');});
+test('Only an actual matching unexpired quote can be labelled persisted',()=>{const values=quotationValues(price),now=Date.parse('2026-11-10'),prior={price_id:'price',colour:'Blue',...values,valid_until:'2026-11-11'};assert.equal(sameCurrentQuote(prior,price,values,now),true);assert.equal(sameCurrentQuote({...prior,insurance:'0.00'},price,values,now),false);assert.equal(sameCurrentQuote({...prior,valid_until:'2026-11-09'},price,values,now),false);assert.equal(sameCurrentQuote(null,price,values,now),false);});

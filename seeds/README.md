@@ -1,5 +1,15 @@
 # Phase 1 seed contract
 
+## Customer lookup additions — 5 November 2026
+
+`customer-lookup-v1.json` supplies three fictional lookup strings for each of the eleven original profiles. `customer-lookup-v2.json` adds four different profiles (Neha, Omar, Priya, Ravi) with three identifiers each. The normal startup validates and installs both packs atomically under the existing bootstrap lock. Total: 15 profiles and 45 identifier rows per authorized demo workspace; primary and boundary tenants have independent records.
+
+The v2 importer validates allowed fields, dates, exact decimal strings, score bounds, synthetic identifier formats and collisions before database connection. Each new profile has its own persisted version and normal simulator behavior. Its checksum ledger makes reapplication a no-op; edited installed files fail closed. There is no UPDATE/DELETE of existing source or business rows, no applied-migration change, no key regeneration, and no date extension. Runtime writes to these masters remain denied. Existing financial corrections and source versions stay intact. The original PHASE1/v1 and CUSTOMER_LOOKUP/v1 files are unchanged.
+
+Names and financial summaries come from PostgreSQL; no UI profile constants or scenario picker are needed. Unknown values remain NULL. These fixtures do not represent official identity, income or credit verification. Normal lookup saves nothing; Continue saves the application. [Presenter identifiers and values](../docs/DEMO_CUSTOMER_LOOKUP.md) · [Verification](../docs/PRESENTER_SEED_RESULTS_20261105.md).
+
+## Original source pack
+
 `phase1-v1.json` is the reviewed, fictional PHASE1/v1 source: 109 relational master rows per demo tenant. It contains no users' passwords, encryption keys, customer work, documents or real identifiers. Stable row keys preserve the existing installation's IDs. `@id:` references resolve only inside the tenant being installed. The server's strict `seed-schema.ts` table/column allowlist rejects arbitrary tables, columns, URLs and executable configuration.
 
 Validate before import:
@@ -38,3 +48,20 @@ Bank expiry can be exercised in an isolated fixture using negative `daysFromInst
 ## Document recipient policy v2
 
 `document-recipients-v2.json` is a separate validated seed. Its `DOCUMENT_RECIPIENTS/2` install receipt is idempotent and checksum-bound; it does not modify `phase1-v1.json` or renew existing dates. Two immutable tenant-scoped policy rows allow explicit leaf fields, never arbitrary object copies or executable transforms. CRM permits customer/contact, vehicle/quote, loan request/selected-bank fields and BOOKING/TOKEN documents. BANK adds dealer and aggregate financial summary and permits only APPLICATION documents. Neither policy permits raw identifiers, OTPs, secrets or raw financial reports. New sharing scopes include the policy IDs/version/hashes. Earlier v1 snapshots/payloads remain historical evidence.
+# Additive vehicle cards — VEHICLE_CARDS/1
+
+`vehicle-cards-v1.json` adds one fictional brand, dealer mapping, model, variant and price to each of the two existing demo tenants. Together with the unchanged City and Tourer records this supplies three vehicle cards. Cross has a server-calculated on-road total of INR 1,250,000.00. The source is explicitly synthetic.
+
+Normal `Start-DriveMatch.ps1` bootstrap imports this pack atomically after validation. The first installation anchors its 365-day validity; subsequent starts are a checksum-verified no-op and do not extend dates. Existing customer work, quotations and original seed files are not changed. No new migration or reset is required. Validate with `npx tsx --test tests/vehicle-seed.test.ts`. Do not modify an installed seed version.
+
+## FINANCE_OFFERS/v1
+
+`finance-offers-v1.json` is a strict, checksum-recorded additive seed applied by normal bootstrap after migration 011. It adds two rows per demo tenant: one SC01-only available C scope and its simulation offer. Existing rates, fees, validity, generic unavailable fixtures and saved comparisons are not changed. Reapplication is a no-op after matching the installation checksum. Never edit an applied seed to refresh dates or rewrite saved offers.
+
+## BANK_DISPLAY_NAMES/v1 — current demonstration labels
+
+`bank-display-names-v1.json` maps the existing stable master records: DEMO-A → HDFC Bank, DEMO-B → ICICI Bank, DEMO-C → State Bank of India. This supersedes the earlier Finance-only aliases. These are demonstration names, not live offers or partnerships. The original PHASE1/v1 file stays unchanged.
+
+Normal bootstrap validates the checksum, tenant DEMO environment, stable bank ID, code and previous/desired name before changing only `banks.name`. A custom/unexpected source name blocks installation instead of being overwritten. All three names are applied in the existing bootstrap transaction; one immutable seed installation receipt records the version/hash for each tenant. Reapplication does not rename again, refresh dates or rewrite history.
+
+No new SQL migration is needed. `Start-DriveMatch.ps1 -Build -NoBrowser` builds the importer and applies it on this checkout. Existing bank IDs/foreign keys, rates, fees, eligibility results, selections, submissions, documents and completed deliveries stay intact. Current Finance and Review names come from the same bank master. Previously frozen snapshots/payloads retain the names recorded at submission; new snapshots use the updated names.

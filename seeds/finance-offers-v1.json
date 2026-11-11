@@ -1,0 +1,10 @@
+{
+  "code": "FINANCE_OFFERS",
+  "version": 1,
+  "classification": "SYNTHETIC_ONLY",
+  "scenario": "SC01",
+  "bank": "C",
+  "offer": "offerC",
+  "participation": "participationC",
+  "available": true
+}

@@ -1,0 +1,12 @@
+{
+  "code": "VEHICLE_CARDS",
+  "version": 1,
+  "classification": "SYNTHETIC_ONLY",
+  "records": [
+    {"table":"vehicle_brands","key":"cards-brand","values":{"code":"DEMO-B2","name":"Demo Summit"}},
+    {"table":"dealer_brand_mappings","key":"cards-brand-map","values":{"branch_id":"@id:-main","brand_id":"@id:cards-brand"}},
+    {"table":"vehicle_models","key":"cards-model","values":{"brand_id":"@id:cards-brand","code":"DEMO-M2","name":"Cross","category":"Passenger vehicle"}},
+    {"table":"vehicle_variants","key":"cards-variant","values":{"model_id":"@id:cards-model","code":"DEMO-V2","name":"Comfort","fuel":"Petrol","transmission":"Automatic","seats":5,"model_year":2026}},
+    {"table":"vehicle_prices","key":"cards-price","values":{"branch_id":"@id:-main","variant_id":"@id:cards-variant","version":1,"colour":"Red","ex_showroom":"1120000.00","registration":"80000.00","insurance":"40000.00","accessories":"10000.00","other_charges":"5000.00","discount":"5000.00","valid_from":{"daysFromInstallation":0},"valid_to":{"daysFromInstallation":365},"source":"SIMULATED · vehicle cards v1"}}
+  ]
+}

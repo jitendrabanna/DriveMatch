@@ -1,3 +1,4 @@
+import {lookupCustomer,continueCustomer} from './lookup.js';
 import { Body,Controller,Inject,Param,Patch,Post,Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -10,6 +11,14 @@ export class CustomerConsentController {
     constructor(
     @Inject('CustomerConsentService')
     private readonly service: typeof domainService) { }
+    @Post('customer-lookups')
+    async lookup(@Req() req:Request,@Body() body:unknown){return lookupCustomer(await actor(req,true),body);}
+    @Post('applications/:id/customer-lookup')
+    async resumeLookup(@Req() req:Request,@Param('id') id:string,@Body() body:unknown){return lookupCustomer(await actor(req,true),body,id);}
+    @Post('customer-lookups/continue')
+    async continueLookup(@Req() req:Request,@Body() body:unknown){return continueCustomer(await actor(req,true),body);}
+    @Post('applications/:id/customer-lookup/continue')
+    async continueExisting(@Req() req:Request,@Param('id') id:string,@Body() body:unknown){return continueCustomer(await actor(req,true),body,id);}
     @Post('applications/:id/profile-retrieval')
     async profileRetrieval(
     @Req()
