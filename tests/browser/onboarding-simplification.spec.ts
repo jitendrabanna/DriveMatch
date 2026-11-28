@@ -7,7 +7,7 @@ async function removedControls(page:Page){
  expect(await page.locator('main').innerText()).not.toMatch(/role.play|resend|countdown|SEBI.approved/i);
 }
 for(const [width,height] of [[390,844],[768,1024],[1440,900]])test(`Lookup-only onboarding with no hidden verification requests ${width}x${height}`,async({page,browserName})=>{
- await page.setViewportSize({width,height});await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();
+ await page.setViewportSize({width,height});await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();
  const removedRequests:string[]=[];page.on('request',r=>{if(/\/(profile-retrieval|verifications)(\/|$)|\/actions\/(profile-consent|challenge|code|verify|retrieve)$/.test(new URL(r.url()).pathname))removedRequests.push(new URL(r.url()).pathname);});
  await page.getByRole('button',{name:/New application/}).click();await removedControls(page);
  const input=page.getByLabel('Mobile Number / Aadhaar Number / PAN Number');await input.fill('0000000001');const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/customer-lookups');await input.press('Enter');

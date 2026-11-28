@@ -11,7 +11,7 @@ test('S01 authorized branch choice, switch and expired-session recovery',async({
  try {
   sql(`insert into dealer_branches(id,tenant_id,dealer_id,code,name,city,state) values('${branch}','${owner.tenant_id}','${owner.dealer_id}','SCREEN-${branch}','Screen browser test branch','Demo City','Demo State'); insert into user_role_assignments(id,tenant_id,user_id,role_id,scope_type,branch_id,dealer_id) values('${assignment}','${owner.tenant_id}','${owner.user_id}','${owner.role_id}','BRANCH','${branch}','${owner.dealer_id}')`);
   await page.setViewportSize({width:390,height:844});await page.goto('/');
-  await page.getByLabel('Demo username').fill('boundary');await page.getByLabel('Password',{exact:true}).fill(cfg.boundaryPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();
+  await page.getByLabel('Username').fill('boundary');await page.getByLabel('Password',{exact:true}).fill(cfg.boundaryPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();
   await expect(page.getByRole('heading',{name:'Choose your authorized branch'})).toBeVisible();
   await expect(page.getByLabel('Authorized branch').locator('option')).toHaveCount(2);
   await page.getByLabel('Authorized branch').selectOption(branch);await page.getByRole('button',{name:'Open selected workspace'}).click();

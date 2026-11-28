@@ -8,7 +8,7 @@ test('Named PDF downloads, swapped-file recovery and two independent deliveries'
  await client.login();const d=await prepare('SC01');
  const names={BOOKING:'Booking form',TOKEN:'Token receipt',APPLICATION:'Application form'};
  await page.setViewportSize(browserName==='webkit'?{width:390,height:844}:{width:1440,height:900});
- await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);
+ await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);
  await page.getByRole('button',{name:'Sign in to workspace',exact:true}).click();await expect(page.getByRole('heading',{name:'A clear view of your day.'})).toBeVisible();
  await page.goto(`/applications/${d.app.id}?step=3`);await page.getByRole('button',{name:'Get demo sample documents',exact:true}).click();
  await expect(page.locator('.sample-links a')).toHaveCount(3);

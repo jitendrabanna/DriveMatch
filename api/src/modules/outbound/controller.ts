@@ -1,6 +1,6 @@
-import { Body,Controller,Get,Inject,Param,Post,Req } from '@nestjs/common';
+import { Body,Controller,Get,Inject,Param,Post,Req,Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Request } from 'express';
+import { Request,Response } from 'express';
 import { actor } from '../../shared/http.js';
 import * as customer from '../customer/service.js';
 import * as domainService from './service.js';
@@ -10,6 +10,8 @@ export class OutboundController {
     constructor(
     @Inject('OutboundService')
     private readonly service: typeof domainService) { }
+    @Get('applications/:id/snapshot-vehicle')
+    async snapshotVehicle(@Req() req:Request,@Param('id') id:string,@Res() res:Response){const file=await this.service.snapshotVehicle(await actor(req),id);res.setHeader('Cache-Control','private, no-store');res.type(file.mime).send(file.bytes);}
     @Get('applications/:id/preflight')
     async preflight(
     @Req()

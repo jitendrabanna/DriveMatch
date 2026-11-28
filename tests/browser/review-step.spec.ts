@@ -11,7 +11,7 @@ async function setup(documents=true){
  let d=await get(id);await c.request(`/applications/${id}/selection`,{resultId:d.results.find((r:any)=>r.bank_name==='HDFC Bank').id});d=await get(id);
  return documents?completeDocs(d):d;
 }
-async function open(p:Page,id:string){await p.goto('/');await p.getByLabel('Demo username').fill('riya');await p.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await p.getByRole('button',{name:'Sign in to workspace'}).click();await expect(p.getByRole('button',{name:/New application/})).toBeVisible();await p.goto(`/applications/${id}?step=4`);await expect(p.getByRole('heading',{name:'Review before sharing',exact:true})).toBeVisible();}
+async function open(p:Page,id:string){await p.goto('/');await p.getByLabel('Username').fill('riya');await p.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await p.getByRole('button',{name:'Sign in to workspace'}).click();await expect(p.getByRole('button',{name:/New application/})).toBeVisible();await p.goto(`/applications/${id}?step=4`);await expect(p.getByRole('heading',{name:'Review before sharing',exact:true})).toBeVisible();}
 const submit=(p:Page)=>p.getByRole('button',{name:'Submit to Dealer CRM',exact:true});
 for(const [width,height] of [[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]])test(`REVIEW-UI-01 ready review one click and two persisted receipts ${width}x${height}`,async({page,browserName})=>{
  const d=await setup();await page.setViewportSize({width,height});await open(page,d.app.id);

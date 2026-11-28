@@ -4,7 +4,7 @@ import {client as c,completeDocs} from '../integration';
 import {setup,get,pre,sql,changeQuote} from '../review-gates-helper';
 const cfg=JSON.parse(readFileSync('.local/bootstrap.json','utf8'));
 const root=(process.env.DM_TEST_EVIDENCE_DIR||'test-results/review-gates-20261111/browser')+'/screenshots';
-async function open(p:Page,id:string){await p.goto('/');await p.getByLabel('Demo username').fill('riya');await p.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await p.getByRole('button',{name:'Sign in to workspace'}).click();await expect(p.getByRole('button',{name:/New application/})).toBeVisible();await p.goto(`/applications/${id}?step=4`);await expect(p.getByRole('heading',{name:'Review before sharing',exact:true})).toBeVisible();}
+async function open(p:Page,id:string){await p.goto('/');await p.getByLabel('Username').fill('riya');await p.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await p.getByRole('button',{name:'Sign in to workspace'}).click();await expect(p.getByRole('button',{name:/New application/})).toBeVisible();await p.goto(`/applications/${id}?step=4`);await expect(p.getByRole('heading',{name:'Review before sharing',exact:true})).toBeVisible();}
 const submit=(p:Page)=>p.getByRole('button',{name:'Submit to Dealer CRM',exact:true});
 const green=(p:Page)=>p.getByText('All current submission checks pass.',{exact:true});
 test('RG-UI-01 saved document changes automatically enable Review without recheck',async({page})=>{

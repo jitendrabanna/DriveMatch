@@ -3,7 +3,7 @@ import {readFileSync,mkdirSync} from 'node:fs';
 import {client} from '../integration';
 import {saveLookup} from '../lookup-save-helper';
 const cfg=JSON.parse(readFileSync('.local/bootstrap.json','utf8'));
-async function login(page:Page){await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();await expect(page.getByRole('button',{name:/New application/})).toBeVisible();}
+async function login(page:Page){await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();await expect(page.getByRole('button',{name:/New application/})).toBeVisible();}
 test('REC_UI existing lead keeps its identity/status; unsaved choice is not used and saved selection reopens',async({page,browserName})=>{
  await client.login();const prices=(await client.request('/catalogue')).prices,city=prices.find((p:any)=>p.model==='City'),tour=prices.find((p:any)=>p.model==='Tourer'),id=(await saveLookup(client,'0000000001')).id;
  await client.request(`/applications/${id}/quotes`,{priceId:city.id});await client.request(`/applications/${id}/evaluations`,{principal:'650000.00',downPayment:'170000.00',tenure:60});let d=await client.request('/applications/'+id);await client.request(`/applications/${id}/selection`,{resultId:d.results.find((r:any)=>r.outcome==='INDICATIVE_MATCH').id});d=await client.request('/applications/'+id);const reference=d.app.dm_reference,original=d.quote;

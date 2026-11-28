@@ -22,3 +22,7 @@ test('RG-UNIT-03 expiry is enforced at the exact boundary and unknown validity f
  assert.equal(reviewReadiness(purchase,{...check,validUntil:'invalid'},now),'expired');
  assert.equal(reviewReadiness(purchase,{...check,ready:false,validUntil:null},now),'blocked');
 });
+test('RH-UNIT-04 presentation and shared profile revision must match the displayed read',()=>{
+ assert.equal(reviewReadiness({...purchase,reviewRevision:'new'},{...check,reviewRevision:'old'},now),'checking');
+ assert.equal(reviewReadiness({...purchase,reviewRevision:'new'},{...check,reviewRevision:'new'},now),'ready');
+});

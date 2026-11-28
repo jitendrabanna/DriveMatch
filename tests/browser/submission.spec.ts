@@ -4,7 +4,7 @@ import {client,prepare,completeDocs} from '../integration';
 const cfg=JSON.parse(readFileSync('.local/bootstrap.json','utf8'));
 async function ready(page:Page){
  await client.login();const d=await completeDocs(await prepare('SC01'));
- await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace',exact:true}).click();await expect(page.getByRole('heading',{name:'A clear view of your day.'})).toBeVisible();
+ await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace',exact:true}).click();await expect(page.getByRole('heading',{name:'A clear view of your day.'})).toBeVisible();
  await page.goto(`/applications/${d.app.id}?step=4`);await page.getByRole('button',{name:'Accept dealer sharing',exact:true}).click();await page.getByRole('button',{name:'Accept bank sharing',exact:true}).click();await expect(page.getByRole('button',{name:'Submit to both local destinations'})).toBeEnabled();return d;
 }
 test('S8-UI1 lost submission response reloads one frozen purchase and two deliveries',async({page,browserName})=>{

@@ -10,7 +10,7 @@ export async function savedVehicle(tx:Tx,a:Actor,priceId:string|undefined){
   .innerJoin('vehicle_models as m','m.id','v.model_id')
   .innerJoin('vehicle_brands as b','b.id','m.brand_id')
   .innerJoin('dealer_brand_mappings as bm','bm.brand_id','b.id')
-  .select(['p.id','p.variant_id','p.colour','p.version','p.valid_from','p.valid_to','p.ex_showroom','p.registration','p.insurance','p.accessories','p.other_charges','p.discount','b.name as brand','m.name as model','m.code as model_code','v.name as variant','v.fuel','v.transmission','p.active as price_active','v.active as variant_active','m.active as model_active','b.active as brand_active'])
+  .select(['p.id','p.variant_id','p.colour','p.version','p.valid_from','p.valid_to','p.ex_showroom','p.registration','p.insurance','p.accessories','p.other_charges','p.discount','b.name as brand','m.name as model','m.code as model_code','m.category as body_type','m.display_order','p.image_path','p.colour_hex','v.model_year','v.name as variant','v.fuel','v.transmission','p.active as price_active','v.active as variant_active','m.active as model_active','b.active as brand_active'])
   .where('p.id','=',priceId).where('p.branch_id','=',a.branch).where('bm.branch_id','=',a.branch).where('bm.active','=',true).executeTakeFirst();
  if(!p)return null;
  const {price_active,variant_active,model_active,brand_active,...card}=p;

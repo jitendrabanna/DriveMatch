@@ -1,0 +1,76 @@
+/* Presentation only: local artwork never takes part in workflow state. */
+.app-header > .brand,
+.app-header > .badge,
+.app-header > .identity,
+.app-header > .logout { flex-shrink: 0; }
+
+.header-journey { position: relative; flex: 1 1 0; min-width: 0; height: 64px; overflow: hidden; isolation: isolate; }
+.header-journey-scenery { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: url('/scenery/header-skyline.svg') center bottom / 100% 100% no-repeat; }
+.header-suv-travel { position: absolute; inset: 0 0 2px; animation: header-drive 10s linear -3s infinite; will-change: transform; pointer-events: none; }
+.header-suv-vehicle { position: relative; width: 190px; height: 62px; }
+.header-suv-vehicle[data-image-failed='true'] { visibility: hidden; }
+.header-suv-travel img { display: block; width: 190px; height: 62px; object-fit: contain; object-position: center bottom; }
+/* Reuse the photograph's alloy rims; the tyre silhouette, wheel arches and
+   body remain in the original still. Coordinates are in its 570×194 frame. */
+.header-suv-wheel-layer { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: calc(62px * 570 / 194); height: 62px; pointer-events: none; }
+.header-suv-wheel { position: absolute; display: block; width: calc(62 / 570 * 100%); aspect-ratio: 1; border-radius: 50%; top: calc(122 / 194 * 100%); background-image: url('/scenery/header-family-suv.webp'); background-repeat: no-repeat; background-size: calc(570 / 62 * 100%) calc(194 / 62 * 100%); animation: header-wheel-roll var(--wheel-turn-duration, 1.25s) linear infinite; will-change: transform; }
+.header-suv-wheel--rear { left: calc(98 / 570 * 100%); background-position: calc(98 / 508 * 100%) calc(122 / 132 * 100%); }
+.header-suv-wheel--front { left: calc(430 / 570 * 100%); background-position: calc(430 / 508 * 100%) calc(122 / 132 * 100%); }
+.header-journey[data-paused='true'] .header-suv-travel,
+.header-journey[data-paused='true'] .header-suv-wheel { animation-play-state: paused; }
+@keyframes header-wheel-roll { to { transform: rotate(360deg); } }
+.header-motion-control { position: absolute; right: 0; top: 10px; width: 44px; height: 44px; min-height: 44px; padding: 10px; border: 1px solid #d8e2f0; border-radius: 50%; color: #34557b; background: #ffffffeb; }
+.header-motion-control:hover { color: #1747b4; background: #eaf1fe; }
+.header-motion-control:focus-visible { outline-offset: -4px; }
+@keyframes header-drive {
+    0% { transform: translateX(-200px); opacity: 0; }
+    8% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { transform: translateX(100%); opacity: 0; }
+}
+
+.showroom-sidebar { display: flex; flex-direction: column; isolation: isolate; overflow-y: auto; background: linear-gradient(180deg,#f6fbff 0%,#edf6ff 45%,#d7eafa 100%); border-right-color: #c9dced; }
+.showroom-sidebar nav button { background: transparent; color: var(--navy); }
+.showroom-sidebar nav button:hover { background: #e1edfc; }
+.showroom-sidebar nav button.active { background: var(--blue); color: white; box-shadow: 0 3px 10px #2258d519; }
+.showroom-sidebar .sidebar-note { border-top-color: #c6dbee; }
+.sidebar-scenery { position: relative; flex: 1; min-height: 80px; margin: 8px -18px -32px; pointer-events: none; }
+.sidebar-scenery::before { content: ''; position: absolute; bottom: 0; width: 100%; aspect-ratio: 2 / 3; max-height: 100%; background: url('/scenery/sidebar-road-city.webp') center bottom / 100% auto no-repeat; mask-image: linear-gradient(to bottom,transparent,#000 30%); }
+
+.workspace-stage { position: relative; min-width: 0; isolation: isolate; background: #f2f6fc; }
+.workspace-stage[data-scene='home'] { --workspace-scene: url('/scenery/home-vehicle-showroom-v2.webp'); }
+.workspace-stage[data-scene='workflow'] { --workspace-scene: url('/scenery/workflow-consultation.webp'); }
+.workspace-stage::before { content: ''; position: absolute; inset: 0 0 auto; height: 580px; z-index: -1; pointer-events: none; background-image: linear-gradient(90deg,#f7faff 0%,#f7faffed 22%,#f7faff70 48%,transparent 70%),linear-gradient(0deg,#f2f6fc 0%,#f2f6fc00 45%),var(--workspace-scene); background-position: left top,center bottom,right top; background-size: 100% 100%,100% 100%,auto 520px; background-repeat: no-repeat; mask-image: linear-gradient(to bottom,#000 55%,transparent 88%); }
+.workspace-stage .workspace { margin-top: 0; }
+/* Keep the existing dimensions/positions; photography is visible only in gaps. */
+.workspace-stage .card,
+.workspace-stage .stepper { background-color: #fff; }
+.workspace-stage .workspace-context > small,
+.workspace-stage .page-heading p { color: #405672; }
+
+@media (min-width: 1700px) {
+    .workspace-stage::before { background-size: 100% 100%,100% 100%,auto 580px; height: 640px; }
+}
+@media (max-width: 1200px) {
+    .header-journey { display: none; }
+    .sidebar-scenery { margin-right: -12px; margin-left: -12px; margin-bottom: -28px; }
+    .workspace-stage::before { background-size: 100% 100%,100% 100%,auto 430px; height: 490px; }
+}
+@media (max-width: 900px) {
+    .showroom-sidebar { overflow: visible; }
+    .sidebar-scenery { display: none; }
+    .workspace-stage::before { background-size: 100% 100%,100% 100%,auto 380px; height: 440px; }
+}
+@media (max-width: 600px) {
+    .workspace-stage::before { opacity: .3; background-size: 100% 100%,100% 100%,auto 300px; height: 340px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .header-suv-travel { animation: none; transform: none; opacity: 1; will-change: auto; }
+    .header-suv-vehicle { margin-inline: auto; }
+    .header-suv-wheel { animation: none; will-change: auto; }
+    .header-suv-wheel-layer { display: none; }
+    .header-motion-control { display: none; }
+}
+@media print {
+    .header-journey, .sidebar-scenery, .workspace-stage::before { display: none; }
+}

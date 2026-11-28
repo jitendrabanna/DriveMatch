@@ -1,0 +1,84 @@
+/* Scoped to Review and Delivery & history; earlier steps keep their layouts. */
+.review-workspace{display:flex;flex-direction:column;min-height:calc(100dvh - var(--header-height,88px));padding:8px 28px 4px;}
+.review-workspace .workspace-context{display:flex;flex-wrap:nowrap;align-items:center;gap:8px 16px;margin:0 0 6px;min-height:52px;background:linear-gradient(90deg,#f7faffee,#f7faffde);border-radius:8px;}
+.review-context-heading{display:flex;align-items:center;gap:12px;min-width:240px;margin-right:auto;}
+.review-context-heading h1{font-size:25px;margin:0;letter-spacing:-.5px;}
+.review-context-heading small{display:block;font-size:11px;line-height:1.4;}
+.review-workspace .workspace-context .field{display:flex;flex-direction:column;gap:2px;min-width:230px;font-size:12px;margin:0;}
+.review-workspace .workspace-context select{min-height:38px;padding:6px 10px;font-size:14px;max-width:300px;}
+.review-workspace .workspace-context>small{flex:0 1 180px;font-size:11px;}
+.review-workspace .workflow-stepper{margin:0 0 12px;}
+.review-workspace>footer{padding:6px 0 0;font-size:10px;}
+.review-step,.history-step{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;}
+.review-workspace .card{margin:0;padding:18px 22px;border-radius:12px;background:#fff;min-width:0;}
+.review-workspace h2{font-size:20px;line-height:1.3;margin:0 0 12px;}
+.review-workspace h3{font-size:16px;margin:0 0 10px;}
+.review-workspace h4{font-size:19px;margin:8px 0;}
+.review-workspace svg{width:22px;height:22px;flex-shrink:0;}
+.review-summary-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;}
+.review-car-photo{height:180px;display:flex;align-items:center;justify-content:center;background:#f7faff;border-radius:10px;}
+.review-car-photo img{height:100%;width:100%;object-fit:contain;}
+.review-car-photo .vehicle-photo-unavailable{font-size:14px;padding:20px;color:var(--muted);}
+.review-car-specs{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:14px;color:var(--muted);}
+.review-colour{display:flex;align-items:center;gap:6px;}
+.review-colour i{width:14px;height:14px;border:1px solid #72839b;border-radius:50%;}
+.review-price{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:14px;padding:12px 14px;background:#eff5ff;border-radius:8px;font-size:14px;}
+.review-price strong{font-size:21px;}
+.review-finance h3{display:flex;align-items:center;gap:8px;}
+.review-finance dl{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,1.1fr);margin:0;gap:0;font-size:15px;line-height:1.4;}
+.review-finance dt,.review-finance dd{margin:0;padding:11px 0;border-bottom:1px solid var(--border);}
+.review-finance dt{color:var(--muted);}
+.review-finance dd{text-align:right;font-weight:600;overflow-wrap:anywhere;}
+.review-finance .review-emi{color:var(--blue);font-size:20px;}
+.review-attachments{border-top:1px solid var(--border);margin-top:18px;padding-top:12px;}
+.review-attachments p{font-size:14px;margin:8px 0;color:var(--muted);}
+.review-attachment-row{display:flex;align-items:center;gap:12px;background:#f8fbff;border:1px solid var(--border);padding:10px 12px;border-radius:8px;}
+.review-attachment-row+ .review-attachment-row{margin-top:8px;}
+.review-attachment-row>div{min-width:0;flex:1;}
+.review-attachment-row strong{display:block;font-size:14px;overflow-wrap:anywhere;}
+.review-attachment-row small{display:block;font-size:12px;color:var(--muted);}
+.review-attachment-row .secondary{min-height:44px;padding:8px 14px;font-size:14px;}
+.readiness-strip,.submission-saved{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;background:#f3f6fb;font-size:14px;min-height:48px;}
+.readiness-strip{margin-top:16px;flex-wrap:wrap;}
+.readiness-strip.ready,.submission-saved{background:#edf8f3;color:#176046;border:1px solid #cfe8da;}
+.readiness-strip small{margin-left:auto;color:var(--muted);font-size:13px;}
+.review-workspace .workflow-actions{margin:0;}
+.review-submit{min-width:225px;}
+.review-blockers{margin-top:8px;}
+.review-blockers .blocker{margin:6px 0;padding:10px 14px;font-size:14px;}
+.submission-saved span{margin-left:auto;font-size:12px;}
+.history-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;}
+.history-step .card{padding:16px 20px;}
+.frozen-context{font-size:14px;margin:0 0 10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;}
+.frozen-context span{font-size:12px;color:var(--muted);}
+.frozen-summary .review-summary-grid{gap:20px;}
+.frozen-summary .review-car-photo{height:145px;}
+.frozen-summary .review-price{display:block;padding:10px;margin-top:10px;}
+.frozen-summary .review-price strong{display:block;}
+.frozen-summary .review-finance dl{font-size:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+.frozen-summary .review-finance dt,.frozen-summary .review-finance dd{padding:4px 0;}
+.frozen-summary .review-finance .review-emi{font-size:17px;}
+.history-side{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.delivery-destination{border-top:1px solid var(--border);padding:12px 0 4px;}
+.delivery-heading{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:15px;}
+.delivery-heading .badge{font-size:12px;padding:5px 10px;white-space:nowrap;}
+.delivery-destination small{display:block;font-size:12px;color:var(--muted);margin-top:4px;}
+.delivery-destination .text-button{font-size:12px;min-height:36px;padding:4px 0;}
+.delivery-error{font-size:12px;margin:6px 0;color:#85521f;}
+.recent-history ol{list-style:none;padding:0;margin:0;}
+.recent-history li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--border);padding:9px 0;font-size:13px;}
+.recent-history time{font-size:11px;text-align:right;color:var(--muted);}
+.review-dialog{width:min(800px,94vw);max-height:90dvh;border:1px solid var(--border);border-radius:14px;padding:20px;color:var(--navy);background:white;overflow:auto;}
+.review-dialog::backdrop{background:#0b234780;}
+.review-dialog-heading{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.review-dialog-heading h2{font-size:20px;margin:0;overflow-wrap:anywhere;}
+.review-dialog .attachment-preview-surface{height:min(60vh,550px);}
+.review-dialog section{margin-bottom:18px;}
+.review-dialog p{font-size:14px;overflow-wrap:anywhere;}
+.review-dialog h3{font-size:17px;}
+.full-history-list{padding-left:22px;}
+.full-history-list li{border-bottom:1px solid var(--border);padding:10px 0;}
+.full-history-list time{display:block;color:var(--muted);font-size:12px;}
+@media(min-width:1440px) and (min-height:900px){.review-car-photo{height:160px;}.review-workspace .review-page{padding:18px 22px;}.review-finance dt,.review-finance dd{padding:10px 0;}.frozen-summary .review-car-photo{height:130px;}.review-attachments{margin-top:12px;padding-top:10px;}.readiness-strip{margin-top:12px;}}
+@media(max-width:1200px){.review-workspace{padding:10px 20px;}.review-workspace .workspace-context{flex-wrap:wrap;}.review-context-heading{flex:1 1 100%;}.review-workspace .workspace-context>small{flex:1;}.history-grid{grid-template-columns:1fr;}.history-side{display:grid;grid-template-columns:1fr 1fr;}.submission-saved{flex-wrap:wrap;}.submission-saved span{margin:0;}}
+@media(max-width:700px){.review-summary-grid,.history-side{grid-template-columns:1fr;}.review-workspace{padding:10px 12px;}.review-workspace .card{padding:16px;}.review-workspace .workspace-context .field{min-width:0;width:100%;}.review-workspace .workspace-context select{max-width:100%;width:100%;}.review-context-heading{min-width:0;flex-wrap:wrap;}.readiness-strip small{margin:0;}.review-attachment-row{flex-wrap:wrap;}.review-car-photo{height:190px;}.delivery-heading{flex-wrap:wrap;}.review-dialog{padding:14px;}.review-submit{min-width:0;}}

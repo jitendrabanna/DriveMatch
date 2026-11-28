@@ -4,11 +4,11 @@ import {readFileSync,mkdirSync} from 'node:fs';
 import {Client} from '../integration';
 const cfg=JSON.parse(readFileSync('.local/bootstrap.json','utf8')),root=process.env.DM_TEST_EVIDENCE_DIR||'test-results/customer-profile-20261105';
 const field=(page:Page,name:string)=>page.locator('dt').filter({hasText:new RegExp('^'+name+'$')}).locator('xpath=following-sibling::dd[1]');
-async function login(page:Page){await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();await expect(page.getByRole('button',{name:/New application/})).toBeVisible();}
+async function login(page:Page){await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();await expect(page.getByRole('button',{name:/New application/})).toBeVisible();}
 for(const [width,height] of [[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]])test(`Customer screen empty state, saved fields and tablet layout at ${width}x${height}`,async({page,browserName})=>{
  await page.setViewportSize({width,height});await login(page);await page.getByRole('button',{name:/New application/}).click();
- await expect(page.getByRole('heading',{name:'Customer Details',exact:true})).toBeVisible();await expect(page.getByText('Enter a customer identifier to view their details.',{exact:true})).toBeVisible();
- await expect(page.locator('main input')).toHaveCount(1);await expect(page.locator('.customer-summary')).toHaveCount(0);await expect(page.getByRole('button',{name:'Continue to Vehicle'})).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Customer Details',exact:true})).toBeVisible();await expect(page.getByText('Enter a customer identifier to continue.',{exact:true})).toBeVisible();
+ await expect(page.locator('main input')).toHaveCount(1);await expect(page.locator('.customer-summary')).toHaveCount(1);await expect(page.locator('.customer-summary dd')).toHaveText(Array(18).fill('—'));await expect(page.getByRole('button',{name:'Continue to Vehicle'})).toBeDisabled();
  await expect(page.getByRole('button',{name:'Retrieve customer'})).toHaveCount(0);await expect(page.getByText('Sample customer numbers',{exact:true})).toHaveCount(0);
  const input=page.getByLabel('Mobile Number / Aadhaar Number / PAN Number');await expect(input).toHaveAttribute('enterkeyhint','search');expect(await input.evaluate(el=>({height:el.getBoundingClientRect().height,font:parseFloat(getComputedStyle(el).fontSize)}))).toEqual({height:48,font:16});
  mkdirSync(root,{recursive:true});await page.screenshot({path:`${root}/${browserName}-empty-${width}.png`,fullPage:true});
@@ -16,7 +16,7 @@ for(const [width,height] of [[390,844],[768,1024],[1024,768],[1440,900],[1920,10
  await expect(page.getByText('Asha',{exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Financial Summary — Simulated',exact:true})).toBeVisible();
  for(const [name,value] of [['Mobile number','0000000001'],['Email','Not supplied'],['Date of birth','01/01/1990'],['Net monthly income','₹80,000.00'],['Other monthly income','₹0.00'],['Other monthly obligations','₹2,000.00'],['Existing loan EMI / month','₹10,000.00'],['Illustrative credit score','760']])await expect(field(page,name)).toHaveText(value);
  await expect(page).toHaveURL(/\/new$/);expect(await page.locator('main').innerText()).not.toMatch(/SC\d{2}|Run Simulation|Retrieve Profile/);
- await expect(page.getByRole('heading',{name:'Customer Profile',exact:true})).toBeVisible();await expect(page.getByText('Enter a customer identifier to view their details.',{exact:true})).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Customer Profile',exact:true})).toBeVisible();await expect(page.getByText('Enter a customer identifier to continue.',{exact:true})).toHaveCount(0);
  await input.focus();await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Continue to Vehicle'})).toBeFocused();expect((await page.getByRole('button',{name:'Continue to Vehicle'}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);mkdirSync(root,{recursive:true});await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:`${root}/${browserName}-profile-${width}.png`,fullPage:true});
  await page.getByRole('button',{name:'Continue to Vehicle'}).click();await expect(page.getByRole('heading',{name:'Choose a vehicle',exact:true})).toBeVisible();await page.getByRole('button',{name:'1 Customer',exact:true}).click();
@@ -29,7 +29,7 @@ for(const [width,height] of [[390,844],[768,1024],[1024,768],[1440,900],[1920,10
 test('Saved draft without a retrieved profile shows an empty Customer screen',async({page})=>{
  const api=new Client();await api.login();const m=await api.request('/masters'),draft=await api.request('/applications',{scenarioId:m.scenarios.find((x:any)=>x.scenario_code==='SC04').id});
  await login(page);await page.goto(`/applications/${draft.id}?step=0`);await expect(page.getByRole('heading',{name:'Customer Details',exact:true})).toBeVisible();
- await expect(page.getByText('Enter a customer identifier to view their details.',{exact:true})).toBeVisible();await expect(page.locator('.customer-summary')).toHaveCount(0);await expect(page.locator('main dd')).toHaveCount(0);await expect(page.getByRole('button',{name:'Continue to Vehicle'})).toHaveCount(0);
+ await expect(page.getByText('Enter a customer identifier to continue.',{exact:true})).toBeVisible();await expect(page.locator('.customer-summary')).toHaveCount(1);await expect(page.locator('.customer-summary dd')).toHaveText(Array(18).fill('—'));await expect(page.locator('main dd')).toHaveText(Array(18).fill('—'));await expect(page.getByRole('button',{name:'Continue to Vehicle'})).toBeDisabled();
  expect(await page.locator('main').innerText()).not.toMatch(/SC04/);await expect(page.getByText('Dev',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Sign out',exact:true}).click();await api.request('/session/logout',{});
 });
 test('Unknown stored fields stay unavailable; declared zero and profile version remain distinct',async({page})=>{

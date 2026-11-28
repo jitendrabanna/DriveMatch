@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const root='test-results/review-history-20261128',sha=b=>createHash('sha256').update(b).digest('hex');
+const docker=args=>execFileSync('docker',['compose',...args],{encoding:'utf8',windowsHide:true}).trim();
+const paths=['web/app/review-delivery.tsx','web/app/review-layout.css','web/app/workspace.tsx','web/app/review-readiness.ts','web/app/documents-step.tsx','web/app/layout.tsx','api/src/modules/outbound/service.ts','api/src/modules/outbound/controller.ts','api/src/modules/outbound/presentation.ts','api/src/modules/document/attachment.ts','api/src/modules/application/service.ts','api/src/shared/openapi.ts'];
+const files=paths.map(path=>{const service=path.startsWith('web/')?'web':'api',local=sha(readFileSync(path)),installed=docker(['exec','-T',service,'sha256sum','/app/'+path]).split(' ')[0];assert.equal(installed,local,path);return {path,sha256:local,matches:true};});
+const build=docker(['exec','-T','web','cat','/app/web/.next/BUILD_ID']);
+const api=docker(['exec','-T','api','sha256sum','/app/dist/modules/outbound/service.js']),worker=docker(['exec','-T','worker','sha256sum','/app/dist/modules/outbound/service.js']);assert.equal(api,worker);
+const migrations=docker(['exec','-T','postgres','psql','-U','postgres','-d','drivematch','-At','-c',"select name||':'||sha256 from schema_migrations order by name"]).split(/\r?\n/);
+const prior=JSON.parse(readFileSync('test-results/documents-layout-20261128/installed-source.json','utf8'));assert.deepEqual(migrations,prior.migrations);
+const baseline=JSON.parse(readFileSync('test-results/finance-layout-20261128/installed-source.json','utf8'));
+const preserve=['finance-step.tsx','finance-offers.tsx','finance-layout.css','finance-inputs.ts','customer-lookup.tsx','customer-layout.css','vehicle-step.tsx','vehicle-layout.css','scenery.css','header-journey.tsx'];
+const unchanged=baseline.files.filter(x=>preserve.some(f=>(x.path||x.file).replaceAll('\\','/').endsWith('/'+f))).map(x=>{const path=x.path||x.file;assert.equal(sha(readFileSync(path)),x.sha256,path);return {path,unchanged:true};});
+writeFileSync(root+'/installed-source.json',JSON.stringify({at:new Date().toISOString(),url:'http://localhost:7180',build,files,workerMatchesApi:true,migrations,unchanged},null,2));console.log(JSON.stringify({build,matchingFiles:files.length,unchangedEarlierFiles:unchanged.length,unchangedMigrations:migrations.length,workerMatchesApi:true}));

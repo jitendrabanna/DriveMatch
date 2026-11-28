@@ -1,14 +1,19 @@
 'use client';
 import { CustomerLookup } from './customer-lookup';
+import {LoginPage} from './login-page';
 import { VehicleStep } from './vehicle-step';
 import {FinanceStep} from './finance-step';
 import {reviewReadiness} from './review-readiness';
-import {deliveryStatus} from './delivery-status';
+import {ReviewStep,DeliveryHistory} from './review-delivery';
 import {annualRateLabel,comparisonCurrent,financeContext,type FinanceSnapshot} from './finance-inputs';
-import {CustomerProfileSummary} from './customer-profile-fields';
 import { Field, FieldErrors } from './fields';
 import { DashboardCards } from './dashboard-cards';
-import { Camera } from './camera';
+import { DashboardRecentWork } from './dashboard-recent-work';
+import { DashboardIcon } from './dashboard-icons';
+import { HeaderJourney } from './header-journey';
+import {DocumentsStep} from './documents-step';
+import {WorkflowActions,WorkflowStepper} from './workflow-layout';
+import {workflowAvailability} from './workflow-progress';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 type Data = Record<string, any>;
@@ -24,11 +29,6 @@ function Card({ title: heading, children, className = '' }: {
     children: React.ReactNode;
     className?: string;
 }) { return <section className={'card ' + className}>{heading && <h2>{heading}</h2>}{children}</section>; }
-function Review({ doc, perform, close, busy }: {
-    doc: Data; busy: boolean;
-    perform: (fn: () => Promise<any>, successMessage?: string) => Promise<void>;
-    close: () => void;
-}) { const [tab, setTab] = useState('original'), [previewReady, setPreviewReady] = useState(false), [previewFailed, setPreviewFailed] = useState(false); return <Card title={`Review · ${doc.name} · v${doc.version}`} className="review-card"><div className="actions"><button className="secondary" onClick={close}>Back to checklist</button><a className="button secondary" href={`/api/v1/documents/${doc.id}/original`} download>Download safe original</a></div><p className="muted">Exact file SHA-256: <code>{doc.sha256}</code>. {doc.fields?.[0]?.engine === 'SHA256_FIXTURE' ? 'Fixture extraction matched these exact bytes.' : 'Unknown original: manual transcription is required.'} Confidence and regions are unknown. This raster preview shows page 1; download the safe original to inspect any remaining pages before confirming.</p><p className="muted">Extraction: {doc.extraction?.engine} · {doc.extraction?.engine_version} · {date(doc.extraction?.completed_at)}. Exact purchase: {doc.match?.application_id || "Not yet confirmed"}.</p>{!!doc.reviewHistory?.length && <details><summary>Review history ({doc.reviewHistory.length})</summary>{doc.reviewHistory.map((r:Data)=><p key={r.id}><b>{title(r.decision)}</b> · {r.reviewer} · {date(r.completed_at)}<br/>{r.notes}</p>)}</details>}{doc.sourceIssue && <p className="notice" role="alert">{doc.sourceIssue}</p>}<div className="review-tabs" aria-label="Document view"><button aria-pressed={tab === 'original'} aria-controls="document-original" onClick={() => setTab('original')} className={tab === 'original' ? '' : 'secondary'}>Original</button><button aria-pressed={tab === 'review'} aria-controls="document-fields" onClick={() => setTab('review')} className={tab === 'review' ? '' : 'secondary'}>Review fields</button></div><div className="review-split"><div id="document-original" className={'original ' + (tab !== 'original' ? 'mobile-hidden' : '')}><img src={`/api/v1/documents/${doc.id}/preview`} alt="Safe raster preview of uploaded original" onLoad={() => setPreviewReady(true)} onError={() => { setPreviewReady(false); setPreviewFailed(true); }}/></div><form id="document-fields" className={tab !== 'review' ? 'mobile-hidden' : ''} onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); perform(() => api(`/documents/${doc.id}/review`, { fields: Object.fromEntries(['reference', 'customer', 'amount', 'date'].map(k => [k, f.get(k)])), reason: f.get('reason') }), 'Review recorded for this exact file version.'); }}>{['reference', 'customer', 'amount', 'date'].map(k => <Field key={doc.id + k} label={k === 'customer' ? 'Exact customer code' : k === 'date' ? 'Document date' : title(k)} name={k} type={k === 'date' ? 'date' : 'text'} value={doc.reviewedFields?.find((f: Data) => f.field === k)?.value ?? doc.fields?.find((f: Data) => f.field_code === k)?.value} help={(k === 'date' ? 'Choose the date shown on the original document using the calendar. ' : '') + 'Original extraction: ' + (doc.fields?.find((f: Data) => f.field_code === k)?.value || 'Unknown')}/>)}<Field label="Review / correction reason" name="reason" value="Compared all critical fields with the original."/><p className="notice">Reference, customer code and amount must match this purchase. Critical source mismatches require a correct replacement.</p><button disabled={busy || !previewReady || !!doc.sourceIssue}>Confirm exact version and purchase</button>{!previewReady && <p className="notice">{previewFailed ? 'Preview could not load. Return to the checklist and reopen the review, or upload a readable replacement.' : 'Waiting for a readable original preview. Review cannot be confirmed yet.'}</p>}</form></div></Card>; }
 class ApiError extends Error {
     constructor(message: string, public fields: Record<string, string> = {}, public blockers:Data[] = [], public status?:number) { super(message); }
 }
@@ -39,8 +39,9 @@ async function api(path: string, body?: unknown, method?: string, signal?: Abort
     throw new ApiError(Array.isArray(result.message) ? result.message.join(', ') : result.message || 'Unable to complete this action.', Object.fromEntries((result.fieldErrors || []).map((e: Data) => [e.field, e.message])), result.blockers || [], response.status); return result; }
 export default function Workspace() {
     const router = useRouter(), pathname = usePathname(), search = useSearchParams();
-    const [session, setSession] = useState<Data | null>(null), [ready, setReady] = useState(false), [masters, setMasters] = useState<Data>({}), [list, setList] = useState<Data>({ rows: [], counts: [] }), [purchase, setPurchase] = useState<Data | null>(null), [preflight, setPreflight] = useState<Data | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [samples, setSamples] = useState<Data[]>([]), [review, setReview] = useState<string | null>(null), [camera, setCamera] = useState<string | null>(null), [now, setNow] = useState(Date.now()), [query, setQuery] = useState(''), [page, setPage] = useState(0), [filters, setFilters] = useState({ bank: '', vehicle: '', from: '', to: '' }), [online, setOnline] = useState(true), [lookupDirty, setLookupDirty] = useState(false), [fieldErrors, setFieldErrors] = useState<Record<string, string>>({}), [pendingSession, setPendingSession] = useState<Data | null>(null), [branchChoice, setBranchChoice] = useState('');
+    const [session, setSession] = useState<Data | null>(null), [ready, setReady] = useState(false), [masters, setMasters] = useState<Data>({}), [list, setList] = useState<Data>({ rows: [], counts: [] }), [purchase, setPurchase] = useState<Data | null>(null), [preflight, setPreflight] = useState<Data | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [now, setNow] = useState(Date.now()), [query, setQuery] = useState(''), [page, setPage] = useState(0), [filters, setFilters] = useState({ bank: '', vehicle: '', from: '', to: '' }), [online, setOnline] = useState(true), [lookupDirty, setLookupDirty] = useState(false), [fieldErrors, setFieldErrors] = useState<Record<string, string>>({}), [pendingSession, setPendingSession] = useState<Data | null>(null), [branchChoice, setBranchChoice] = useState('');
     const allowedStatuses = ['DRAFT', 'VERIFIED', 'PROFILE_READY', 'QUOTED', 'LEAD_CREATED', 'SUBMITTED', 'WITHDRAWN'];
+    const [listState, setListState] = useState({loading: false, error: ''});
     const status = allowedStatuses.includes(search.get('status') || '') ? search.get('status')! : '';
     const setStatus = (value: string) => {
         const params = new URLSearchParams(search.toString());
@@ -54,8 +55,6 @@ export default function Workspace() {
     const [submitting,setSubmitting] = useState(false);
     const sessionEpoch = useRef(0);
     const sessionChannel = useRef<BroadcastChannel|null>(null);
-    const uploadOperations = useRef(new Map<string,string>());
-    const [retryUpload,setRetryUpload] = useState<{typeId:string;file:File}|null>(null);
     const errorSummary = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const header = document.querySelector('header');
@@ -68,34 +67,61 @@ export default function Workspace() {
         errorSummary.current?.focus(); }, [error]);
     const appId = pathname.startsWith('/applications/') ? pathname.split('/')[2] : null;
     const loadVehicleQuotation = useCallback((priceId:string,signal:AbortSignal)=>api('/applications/'+appId+'/quote-preview?priceId='+encodeURIComponent(priceId),undefined,'GET',signal),[appId]);
-    useEffect(()=>{uploadOperations.current.clear();setRetryUpload(null);},[appId,session?.branch,session?.user]);
     const requestedStep = Number(search.get('step') ?? purchase?.app.step ?? 0);
     useEffect(() => { setLookupDirty(false); }, [appId]);
     const step = Number.isInteger(requestedStep) && requestedStep >= 0 && requestedStep <= 5 ? requestedStep : 0;
     const newPage = pathname === '/new';
+    const customerPage = newPage || (!!appId && step === 0);
+    const vehiclePage = !!appId && step === 1;
+    const financePage = !!appId && step === 2;
+    const documentsPage = !!appId && step === 3;
+    const reviewPage = !!appId && step >= 4;
+    const stepRef=useRef(step);stepRef.current=step;
+    const availableSteps = workflowAvailability(purchase?.app.id===appId ? purchase : null,lookupDirty);
+    useEffect(()=>{
+        if(!appId || purchase?.app.id!==appId || busy || availableSteps[step])return;
+        const fallback=Math.max(0,availableSteps.slice(0,step+1).lastIndexOf(true));
+        router.replace(`/applications/${appId}?step=${fallback}`);
+    },[appId,purchase,busy,step,lookupDirty,router]);
+    const homePage = pathname === '/dashboard';
+    const workflowPage = pathname === '/leads' || newPage || !!appId;
+    useEffect(() => {
+        if (session && pathname === '/') {
+            const queryString = search.toString();
+            router.replace('/dashboard' + (queryString ? '?' + queryString : ''));
+        }
+    }, [session, pathname, search, router]);
     const reviewStatus = reviewReadiness(purchase,preflight,now);
-    const previousReviewStep = useRef({step,appId});
+    const reviewTask=useRef<{key:string;promise:Promise<any>}|null>(null);
+    const [reviewRetry,setReviewRetry]=useState(0);
     const clearPrivateState = useCallback(() => {
         sessionEpoch.current++; setSession(null); setPendingSession(null); setPurchase(null); setMasters({}); setList({rows:[],counts:[]});
-        setPreflight(null); setLookupDirty(false); setSamples([]); setCamera(null); setReview(null); setRetryUpload(null); uploadOperations.current.clear();
+        setPreflight(null); setLookupDirty(false);
         setNotice(''); setFieldErrors({}); setQuery(''); setPage(0); setFilters({bank:'',vehicle:'',from:'',to:''});setSubmitting(false);
+        setListState({loading:false,error:''});
     }, []);
     const refresh = useCallback(async () => { if (!session) return;
         const epoch=sessionEpoch.current, request=++refreshRequest.current;
-        if(appId)setPreflight(previous=>({...previous,applicationId:appId,checking:true,validationError:false}));
+        if(appId&&stepRef.current<4)setPreflight(previous=>({...previous,applicationId:appId,checking:true,validationError:false}));
+        if(!appId)setListState({loading:true,error:''});
         try {
         const m=await api('/masters');
         if (appId) {
-            const d=await api('/applications/'+appId), pre=await api('/applications/'+appId+'/preflight');
-            if(epoch!==sessionEpoch.current || request!==refreshRequest.current)return; setMasters(m);setPurchase(d);setPreflight(pre);return d;
+            const d=await api('/applications/'+appId), pre=stepRef.current<4?await api('/applications/'+appId+'/preflight'):null;
+            if(epoch!==sessionEpoch.current || request!==refreshRequest.current)return; setMasters(m);setPurchase(d);if(pre)setPreflight(pre);return d;
         } else {
             const l=await api(`/applications?q=${encodeURIComponent(query)}&status=${status}&page=${page}&${new URLSearchParams(filters)}`);
             if(epoch!==sessionEpoch.current || request!==refreshRequest.current)return;setMasters(m);setPurchase(null);setList(l);
         }
         } catch(cause) {
+            if(!appId && (epoch!==sessionEpoch.current || request!==refreshRequest.current))return;
+            if(!appId)setListState({loading:false,error:(cause as Error).message});
             if(appId && epoch===sessionEpoch.current && request===refreshRequest.current)
                 setPreflight(previous=>({...previous,applicationId:appId,ready:false,checking:false,validationError:true}));
             throw cause;
+        } finally {
+            if(!appId && epoch===sessionEpoch.current && request===refreshRequest.current)
+                setListState(previous=>({...previous,loading:false}));
         }
     }, [session, appId, query, status, page, filters]);
     const reconnect = useCallback(async () => {
@@ -109,7 +135,7 @@ export default function Workspace() {
         } catch(e) { setError((e as Error).message); } finally {setBusy(false);}
     },[session,refresh,clearPrivateState,router]);
     useEffect(() => {
-        const off=()=>{setOnline(false);setCamera(null);}, expired=()=>{clearPrivateState();setError('Your session expired. Sign in to resume saved work.');};
+        const off=()=>{setOnline(false);}, expired=()=>{clearPrivateState();setError('Your session expired. Sign in to resume saved work.');};
         const hidden=()=>{clearPrivateState();setReady(false);}, restored=(e:PageTransitionEvent)=>{if(e.persisted)window.location.reload();};
         setOnline(navigator.onLine);window.addEventListener('offline',off);window.addEventListener('dm-disconnected',off);window.addEventListener('dm-expired',expired);
         window.addEventListener('pagehide',hidden);window.addEventListener('pageshow',restored);
@@ -119,18 +145,54 @@ export default function Workspace() {
     },[clearPrivateState]);
     useEffect(()=>{const on=()=>{void reconnect();};window.addEventListener('online',on);return()=>window.removeEventListener('online',on);},[reconnect]);
     useEffect(() => { const epoch=sessionEpoch.current;api('/session').then(s => { if(epoch===sessionEpoch.current){setSession(s); setBranchChoice(s.branch);} }).catch(() => setSession(null)).finally(() => setReady(true)); }, []);
-    useEffect(() => { if (session) setError(''); setReview(null); setCamera(null); setSamples([]); refresh().catch(e => setError(e.message)); }, [refresh]);
+    useEffect(() => { if (session) setError('');    refresh().catch(e => setError(e.message)); }, [refresh]);
     useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-    useEffect(() => { if (!appId || !session)
+    useEffect(() => { if (!appId || !session || step>=4)
         return; const t = setInterval(() => { if (document.visibilityState === 'visible' && !busy && online)
-        refresh().catch(() => { }); }, 4000); return () => clearInterval(t); }, [appId, session, busy, online, refresh]);
+        refresh().catch(() => { }); }, 4000); return () => clearInterval(t); }, [appId, session, busy, online, refresh,step]);
     useEffect(()=>{
-        const previous=previousReviewStep.current;previousReviewStep.current={step,appId};
-        const entered=previous.appId===appId && previous.step!==4 && step===4;
-        if(!appId || !session || step!==4 || !online || busy || (!entered && reviewStatus!=='expired'))return;
-        setPreflight(previous=>previous?{...previous,checking:true}:previous);
-        void refresh().catch(()=>{});
-    },[step,appId,session,online,busy,reviewStatus,refresh]);
+        if(step!==4||!online||!preflight?.ready||preflight.applicationId!==appId||purchase?.app.last_submitted_at)return;
+        const remaining=Date.parse(preflight.validUntil)-Date.now();
+        if(!Number.isFinite(remaining))return;
+        const timer=setTimeout(()=>setReviewRetry(x=>x+1),Math.max(0,Math.min(remaining+5,2147483647)));
+        return()=>clearTimeout(timer);
+    },[step,online,appId,preflight?.ready,preflight?.validUntil,purchase?.app.last_submitted_at]);
+    useEffect(()=>{
+        if(!appId||!session||step!==4||!online||purchase?.app.id!==appId||purchase.app.last_submitted_at||submissionInFlight.current)return;
+        const key=[appId,purchase.app.row_version,purchase.reviewRevision,reviewRetry].join(':');
+        let live=true;const epoch=sessionEpoch.current;
+        if(reviewTask.current?.key!==key){
+            reviewTask.current={key,promise:api(`/applications/${appId}/preflight`)};
+        }
+        setPreflight(previous=>({...previous,applicationId:appId,checking:true,validationError:false}));
+        void reviewTask.current.promise.then(async check=>{
+            if(!live||epoch!==sessionEpoch.current||submissionInFlight.current)return;
+            if(check.applicationVersion!==purchase.app.row_version||check.reviewRevision!==purchase.reviewRevision){
+                setNotice('Saved details changed. Review the refreshed summary before submitting.');
+                await refresh();
+                // The refreshed revision triggers its own single readiness check.
+                return;
+            }
+            setPreflight(check);
+        }).catch(()=>{if(live&&epoch===sessionEpoch.current)setPreflight({applicationId:appId,ready:false,checking:false,validationError:true});});
+        return()=>{live=false;};
+    },[appId,session,step,online,purchase?.app.row_version,purchase?.reviewRevision,reviewRetry,refresh]);
+    const deliveryPoll=useRef({id:'',count:0});
+    useEffect(()=>{
+        if(step!==5||!appId){deliveryPoll.current={id:'',count:0};return;}
+        if(deliveryPoll.current.id!==appId)deliveryPoll.current={id:appId,count:0};
+        if(!online||busy||purchase?.app.id!==appId||!purchase.app.last_submitted_at)return;
+        const pending=purchase.submissionDetailsPending||purchase.deliveries.some((d:Data)=>['QUEUED','IN_PROGRESS','RETRY_WAIT','UNKNOWN_RECEIPT'].includes(d.state));
+        if(!pending||deliveryPoll.current.count>=60)return;
+        let inFlight=false;
+        const timer=setInterval(()=>{
+            if(deliveryPoll.current.count>=60){clearInterval(timer);return;}
+            if(inFlight||document.visibilityState!=='visible')return;
+            inFlight=true;deliveryPoll.current.count++;
+            void refresh().catch(()=>{}).finally(()=>{inFlight=false;});
+        },2000);
+        return()=>clearInterval(timer);
+    },[step,appId,online,busy,purchase,refresh]);
     const perform = async (fn: () => Promise<any>, successMessage?: string) => { setBusy(true); setError(''); setFieldErrors({}); setNotice(''); try {
         if (!navigator.onLine || !online)
             throw new Error('You are offline. No submission or upload was sent. Reconnect to resume saved work.');
@@ -172,7 +234,7 @@ export default function Workspace() {
             // This is the committed server receipt, not a client-only success.
             // Preserve it if the subsequent frozen-details read is interrupted.
             setPurchase(previous=>previous?.app.id===id?{...previous,app:{...previous.app,status:receipt.status,last_submitted_at:receipt.submittedAt,row_version:receipt.applicationVersion,step:5},deliveries:receipt.deliveries.map((d:Data)=>({...d,attempts:[]})),submissionDetailsPending:true}:previous);
-            setNotice('Submission saved. Dealer CRM and bank delivery are tracked separately.');go(5);
+            setNotice('');go(5);
             await refresh();
         } catch(cause) {
             if(!stillHere())return;
@@ -182,14 +244,14 @@ export default function Workspace() {
                 setError((cause as Error).message);
                 setPreflight(previous=>({...previous,ready:false,scopeHash:null,validationError:true,checking:false}));
                 // Read after an uncertain response; never repeat the write automatically.
-                const saved=await refresh().catch(()=>null);
+                const saved=await refresh().catch(()=>null);setReviewRetry(x=>x+1);
                 if(stillHere() && saved?.app.id===id && saved.app.last_submitted_at) {
                     setError('');setNotice('Your submission was already saved. Its existing delivery progress has been loaded.');go(5);
                 }
             }
         } finally { submissionInFlight.current=false;if(epoch===sessionEpoch.current){setSubmitting(false);setBusy(false);} }
     };
-    const go = (n: number) => { setReview(null); setCamera(null); router.push(`/applications/${appId}?step=${n}`); };
+    const go = (n: number) => {   router.push(`/applications/${appId}?step=${n}`); };
     const act = (name: string, b: Data = {}) => api(`/applications/${appId}/actions/${name}`, { ...b, version: purchase?.app.row_version });
     const saveVehicleAndContinue = async (priceId:string,previewToken:string) => {
         const id=appId,customerId=purchase?.customer.id,epoch=sessionEpoch.current,request=++refreshRequest.current;
@@ -234,9 +296,32 @@ export default function Workspace() {
             throw cause;
         } finally {if(epoch===sessionEpoch.current)setBusy(false);}
     },[appId,online,refresh]);
-    const uploadFile = async (typeId: string, file: File) => perform(async () => { setNotice('Preparing upload…'); if (file.size > 10485760)
-        throw new Error('Maximum file size is 10 MiB.'); const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))).map(x => x.toString(16).padStart(2, '0')).join(''); const binding=[appId,session?.branch,typeId,sha,file.name,file.type].join('|'); const key=uploadOperations.current.get(binding)||crypto.randomUUID(); uploadOperations.current.set(binding,key);setRetryUpload({typeId,file}); const r = await api(`/applications/${appId}/uploads`, { typeId, name: file.name, size: file.size, mime: file.type, sha256: sha, key }); setNotice('Uploading original bytes…'); await api(`/uploads/${r.id}/bytes`, file, 'PUT'); setNotice('Finalizing immutable version…'); await api(`/uploads/${r.id}/finalize`, {}); uploadOperations.current.delete(binding);setRetryUpload(null); }, 'Original uploaded. Safety checks and exact-version review are still required.');
-    const enterWorkspace = async (s: Data) => { clearPrivateState();setOnline(true);setSession(s); setPendingSession(null); setBranchChoice(s.branch); setPurchase(null); setSamples([]); setReview(null); setCamera(null); setQuery(''); setPage(0); setFilters({ bank: '', vehicle: '', from: '', to: '' }); setError(''); router.push('/dashboard'); };
+    const confirmFinanceAndContinue = async (resultId:string) => {
+        const id=appId,epoch=sessionEpoch.current,request=++refreshRequest.current;
+        const before=purchase,expected=before?.results.find((r:Data)=>r.id===resultId);
+        if(!id||!expected||!online)throw new Error('Reconnect and load the current offer before confirming.');
+        const stillHere=()=>epoch===sessionEpoch.current&&request===refreshRequest.current&&window.location.pathname==='/applications/'+id&&new URLSearchParams(window.location.search).get('step')==='2';
+        const input={principal:before!.app.requested_loan,downPayment:before!.app.down_payment,tenure:String(before!.app.tenure)};
+        const matches=(saved:Data)=>saved.app?.id===id&&saved.customer?.id===before!.customer.id&&saved.quote?.id===before!.quote?.id&&saved.selection?.result_id===resultId&&saved.results?.some((r:Data)=>r.id===resultId&&r.bank_id===expected.bank_id&&r.check_id===expected.check_id)&&!!saved.app.dm_reference&&(!before!.app.dm_reference||saved.app.dm_reference===before!.app.dm_reference)&&!saved.app.last_submitted_at&&!saved.app.withdrawn_at&&comparisonCurrent(saved,input,Date.now());
+        setBusy(true);setError('');setNotice('');setFieldErrors({});
+        try {
+            const receipt=await api('/applications/'+id+'/actions/select',{resultId,version:before!.app.row_version});
+            const saved=await api('/applications/'+id);
+            if(!stillHere())return;
+            if(!matches(saved)||receipt.reference!==saved.app.dm_reference)throw new Error('The confirmed offer changed or could not be verified. Reload Finance before continuing.');
+            setPurchase(saved);go(3);
+        } catch(cause) {
+            // A lost response may follow a committed selection. Read first, never
+            // issue a second write automatically or substitute another bank.
+            const saved=await api('/applications/'+id).catch(()=>null);
+            if(!stillHere())return;
+            if(saved&&matches(saved)){setPurchase(saved);go(3);return;}
+            if(saved)setPurchase(saved);
+            throw cause;
+        } finally {if(epoch===sessionEpoch.current)setBusy(false);}
+    };
+
+    const enterWorkspace = async (s: Data) => { clearPrivateState();setOnline(true);setSession(s); setPendingSession(null); setBranchChoice(s.branch); setPurchase(null);    setQuery(''); setPage(0); setFilters({ bank: '', vehicle: '', from: '', to: '' }); setError(''); router.push('/dashboard'); };
     const selectBranch = async () => { setBusy(true); setError(''); try {
         const current = session || pendingSession;
         if (branchChoice !== current?.branch)
@@ -249,7 +334,7 @@ export default function Workspace() {
     finally {
         setBusy(false);
     } };
-    if (!ready)
+    if (!ready || (session && pathname === '/'))
         return <main className="loading">Opening your saved workspace…</main>;
     if (pendingSession)
         return <main className="branch-login"><Card title="Choose your authorized branch"><p>{pendingSession.name} · Only current active assignments are listed.</p><label className="field">Authorized branch<select value={branchChoice} onChange={e => setBranchChoice(e.target.value)}>{pendingSession.branches.map((b: Data) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>{error && <p className="error" role="alert">{error}</p>}<button disabled={busy} onClick={selectBranch}>Open selected workspace</button><button className="secondary" disabled={busy} onClick={async () => { try {
@@ -260,55 +345,35 @@ export default function Workspace() {
             setError((e as Error).message);
         } }}>Cancel sign in</button></Card></main>;
     if (!session)
-        return <main className="login"><div className="login-story"><div className="brand">Inoficia <span>| DriveMatch</span></div><Badge>SYNTHETIC DEMONSTRATION</Badge><h1>One purchase.<br /><em>A clearer way<br />to finance.</em></h1><p>Meet your customer. Compare suitable offers.<br />Keep every document and decision together.</p><div className="journey-art"><div>01<br /><b>Understand</b></div><span>→</span><div>02<br /><b>Compare</b></div><span>→</span><div>03<br /><b>Connect</b></div></div><p className="muted">Fictional people, vehicles and banks. No live financial services.</p></div><Card title="Welcome to your showroom"><p>Sign in with your named local demo account.</p><form onSubmit={e => { e.preventDefault(); const form = e.currentTarget, f = new FormData(form); setBusy(true); setError(''); api('/session/login', { username: f.get('username'), password: f.get('password') }).then(() => api('/session')).then(s => { form.reset(); if (s.branches.length > 1) {
+        return <LoginPage busy={busy} error={error} onSubmit={async form => { const f = new FormData(form); setBusy(true); setError(''); await api('/session/login', { username: f.get('username'), password: f.get('password') }).then(() => api('/session')).then(s => { form.reset(); if (s.branches.length > 1) {
             setPendingSession(s);
             setBranchChoice(s.branch);
         }
         else
-            enterWorkspace(s); }).catch(e => setError(e.message)).finally(() => setBusy(false)); }}><Field label="Demo username" name="username"/><Field label="Password" name="password" type="password"/>{error && <p className="error" role="alert">{error}</p>}<button disabled={busy}>{busy ? 'Signing in…' : 'Sign in to workspace'}</button></form><small>Demo credentials are in your local <code>.local/DEMO_ACCESS.txt</code> handover. Invalid/disabled accounts or expired assignments require the demo owner; retry a temporarily locked account after five minutes. No account signup or real identity lookup is enabled.</small></Card></main>;
-    const p = purchase, c = p?.customer, f = p?.financialProfile, app = p?.app, locked = !!app?.last_submitted_at || !!app?.withdrawn_at;
-    return <FieldErrors.Provider value={fieldErrors}><header><a href="/dashboard" className="brand">Inoficia <span>| DriveMatch</span></a><Badge>SYNTHETIC DEMO</Badge><div className="identity"><b>{session.branchName}</b><small>{session.name}</small></div><button className="secondary logout" disabled={busy} onClick={async () => { setBusy(true); try { await api('/session/logout', {}); sessionChannel.current?.postMessage('changed');clearPrivateState();setError(''); router.push('/'); } catch(e) { setError((e as Error).message); } finally { setBusy(false); } }}>Sign out</button></header><div className="shell"><aside><small>SALESPERSON WORKSPACE</small><nav><button className={pathname === '/dashboard' ? 'active' : ''} onClick={() => router.push('/dashboard')}>▦ <span>Dashboard</span></button><button className={pathname !== '/dashboard' ? 'active' : ''} onClick={() => router.push('/leads')}>☷ <span>Leads</span></button></nav><div className="sidebar-note"><b>One purchase.<br />One reference.<br />Two destinations.</b><p>Customer choices stay separate. Demo delivery is not a loan approval.</p></div></aside><main className="workspace" aria-busy={busy}><div className="workspace-context"><label className="field">Authorized branch<select aria-describedby="branch-help" value={branchChoice || session.branch} disabled={busy || session.branches.length < 2} onChange={e => setBranchChoice(e.target.value)}>{session.branches.map((b: Data) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>{session.branches.length > 1 && <button className="secondary" disabled={busy || branchChoice === session.branch} onClick={selectBranch}>Switch workspace</button>}<small id="branch-help">{session.name} · {session.branches.length < 2 ? 'One active branch assignment.' : 'Switching leaves unsaved form edits behind; saved work remains in its branch.'}</small></div>{!online && <div className="error" role="status"><b>Connection lost.</b> {purchase ? `Last confirmed save: ${purchase.app.dm_reference || purchase.app.draft_reference} · ${date(purchase.app.updated_at)}.` : 'Saved records remain on the server.'} Unsaved edits and interrupted results are not confirmed. Nothing is resubmitted automatically.<button className="secondary" disabled={busy} onClick={reconnect}>Reconnect and reload saved state</button></div>}{error && <div ref={errorSummary} tabIndex={-1} className="error" role="alert">{error}</div>}{notice && <div className="notice" role="status">{notice}</div>}{busy && <div className="progress" role="status">Working on your request…</div>}
-    {!appId && !newPage && <><div className="page-heading"><div><small>YOUR SHOWROOM, CONNECTED</small><h1>{pathname === '/dashboard' ? 'A clear view of your day.' : 'Every purchase, in one place.'}</h1><p>Open a saved purchase below to continue from its last saved step, or start a new fictional customer journey.</p></div><button onClick={() => router.push('/new')}>＋ New application</button></div>{pathname === '/dashboard' && <DashboardCards counts={list.counts} onOpen={openDashboardTotal}/>}<Card title={pathname === '/dashboard' ? 'Recent work' : 'Search purchases'}><p className="muted saved-work-help">To reopen saved work after signing in, search for the same DRAFT-… or DM-… reference, then choose Resume or View. Saved details stay with that purchase.</p><div className="filters"><label className="field">Search reference, fictional name or exact demo contact<input value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} placeholder="Search saved work…"/></label><label className="field">Status<select value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}><option value="">All statuses</option>{['DRAFT', 'VERIFIED', 'PROFILE_READY', 'QUOTED', 'LEAD_CREATED', 'SUBMITTED', 'WITHDRAWN'].map(x => <option key={x}>{x}</option>)}</select></label></div><div className="form-grid search-extra"><label className="field">Selected bank<select value={filters.bank} onChange={e => { setFilters({ ...filters, bank: e.target.value }); setPage(0); }}><option value="">All banks</option>{masters.banks?.map((b: Data) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label className="field">Vehicle<select value={filters.vehicle} onChange={e => { setFilters({ ...filters, vehicle: e.target.value }); setPage(0); }}><option value="">All vehicles</option>{masters.prices?.map((v: Data) => <option key={v.id} value={v.variant_id}>{v.brand} {v.model} {v.variant}</option>)}</select></label><label className="field">Created from (IST)<input type="date" value={filters.from} onChange={e => { setFilters({ ...filters, from: e.target.value }); setPage(0); }}/></label><label className="field">Created through (IST)<input type="date" value={filters.to} onChange={e => { setFilters({ ...filters, to: e.target.value }); setPage(0); }}/></label></div><div className="lead-list">{list.rows.map((r: Data) => <button className="lead-row" key={r.id} onClick={() => router.push(`/applications/${r.id}`)}><span><b>{r.dm_reference || r.draft_reference}</b><small>{r.full_name} · {r.scenario_code}</small><small className="masked-contact">Contact {r.masked_contact}</small></span><Badge>{title(r.status)}</Badge><span className="muted">{date(r.updated_at)}</span><span>{['SUBMITTED', 'WITHDRAWN'].includes(r.status) ? 'View' : 'Resume'} →</span></button>)}{!list.rows.length && <div className="empty"><h3>Your workspace is ready.</h3><p>No purchases match this view. Create an application to begin.</p></div>}</div><div className="actions"><button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page + 1}</span><button className="secondary" disabled={!list.hasMore} onClick={() => setPage(page + 1)}>Next</button></div></Card></>}
-    {newPage && <><div className="page-heading"><div><h1>Customer Details</h1></div></div><CustomerLookup key={session.branch} busy={busy} onLookup={(identifier,{signal}) => api('/customer-lookups',{identifier},undefined,signal)} onContinue={async(data,key) => { const saved=await api('/customer-lookups/continue',{selection:data.selection,key});router.push(`/applications/${saved.id}?step=1`); }}/></>}
+            enterWorkspace(s); }).catch(e => setError(e.message)).finally(() => setBusy(false)); }}/>
+    const p = purchase?.app.id===appId ? purchase : null, c = p?.customer, f = p?.financialProfile, app = p?.app, locked = !!app?.last_submitted_at || !!app?.withdrawn_at;
+    const customerEditor=f && p.customerReady && !lookupDirty ? <details className="customer-profile-edit"><summary>Edit profile details / view history</summary><form key={f.id} onSubmit={e => { e.preventDefault(); const values = Object.fromEntries(new FormData(e.currentTarget)); perform(() => act('profile', values)); }}><div className="form-grid"><Field label="Address" name="address" value={p.address?.address}/><Field label="City" name="city" value={p.address?.city}/><Field label="State" name="state" value={p.address?.state}/><label className="field">Employment<select name="employment_type" defaultValue={p.employment?.employment_type}><option>SALARIED</option><option>SELF_EMPLOYED</option></select></label><Field label="Fictional employer/business" name="employer" value={p.employment?.employer}/><Field label="Occupation" name="occupation" value={p.employment?.occupation}/>{[['net_income', 'Net monthly income'], ['other_income', 'Other income'], ['total_existing_emi', 'Existing total EMI'], ['other_obligations', 'Other obligations']].map(([k, label]) => <Field key={k} label={label + ' (INR)'} name={k} value={f[k]} type="number" required={k === 'net_income'}/>)}<Field label="Reason for this new profile version" name="reason" value="Customer-provided correction in demonstration"/></div><button disabled={busy || locked || !p.customerReady}>Save profile version</button></form><details><summary>Profile history</summary>{p.profileHistory.map((h: Data) => <p key={h.version}>v{h.version} · {h.data_source} · {date(h.captured_at)} · {h.correction_reason || 'Original fictional retrieval'}</p>)}</details></details> : null;
+    return <FieldErrors.Provider value={fieldErrors}><header className="app-header"><a href="/dashboard" className="brand">Inoficia <span>| DriveMatch</span></a><Badge>SYNTHETIC DEMO</Badge><HeaderJourney/><div className="identity"><b>{session.branchName}</b><small>{session.name}</small></div><button className="secondary logout" disabled={busy} onClick={async () => { setBusy(true); try { await api('/session/logout', {}); sessionChannel.current?.postMessage('changed');clearPrivateState();setError(''); router.push('/'); } catch(e) { setError((e as Error).message); } finally { setBusy(false); } }}>Sign out</button></header><div className="shell"><aside className="showroom-sidebar"><small>SALESPERSON WORKSPACE</small><nav><button className={homePage ? 'active' : ''} aria-current={homePage ? 'page' : undefined} onClick={() => router.push('/dashboard')}>▦ <span>Dashboard</span></button><button className={workflowPage ? 'active' : ''} aria-current={workflowPage ? 'page' : undefined} onClick={() => router.push('/leads')}>☷ <span>Leads</span></button></nav><div className="sidebar-note"><b>One purchase.<br />One reference.<br />Two destinations.</b><p>Customer choices stay separate. Demo delivery is not a loan approval.</p></div><div className="sidebar-scenery" aria-hidden="true"/></aside><div className="workspace-stage" data-scene={homePage ? 'home' : workflowPage ? 'workflow' : 'none'}><main className={"workspace"+(customerPage?" customer-workspace":vehiclePage?" vehicle-workspace":financePage?" finance-workspace":documentsPage?" documents-workspace":reviewPage?" review-workspace":"")} aria-busy={busy}><div className="workspace-context">{(vehiclePage||financePage||documentsPage||reviewPage)&&p&&<div className={vehiclePage?"vehicle-context-heading":documentsPage?"documents-context-heading":reviewPage?"review-context-heading":"finance-context-heading"}><div><h1>{vehiclePage?"Vehicle selection":documentsPage?"Documents":reviewPage?(step===4?"Review":"Delivery & history"):"Finance options"}</h1><small>{c.name} · {app.dm_reference || app.draft_reference} · Saved {date(app.updated_at)}</small></div><Badge kind={locked ? 'green' : 'blue'}>{title(app.status)}</Badge></div>}{customerPage&&<div className="customer-heading"><h1>Customer Details</h1>{p&&<small>{app.dm_reference || app.draft_reference} · Saved {date(app.updated_at)}</small>}</div>}<label className="field">Authorized branch<select aria-describedby="branch-help" value={branchChoice || session.branch} disabled={busy || session.branches.length < 2} onChange={e => setBranchChoice(e.target.value)}>{session.branches.map((b: Data) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>{session.branches.length > 1 && <button className="secondary" disabled={busy || branchChoice === session.branch} onClick={selectBranch}>Switch workspace</button>}<small id="branch-help">{session.name} · {session.branches.length < 2 ? 'One active branch assignment.' : 'Switching leaves unsaved form edits behind; saved work remains in its branch.'}</small></div>{!online && <div className="error" role="status"><b>Connection lost.</b> {purchase ? `Last confirmed save: ${purchase.app.dm_reference || purchase.app.draft_reference} · ${date(purchase.app.updated_at)}.` : 'Saved records remain on the server.'} Unsaved edits and interrupted results are not confirmed. Nothing is resubmitted automatically.<button className="secondary" disabled={busy} onClick={reconnect}>Reconnect and reload saved state</button></div>}{error && (!homePage || !listState.error) && <div ref={errorSummary} tabIndex={-1} className="error" role="alert">{error}</div>}{notice && <div className="notice" role="status">{notice}</div>}{busy && !financePage && !documentsPage && !reviewPage && <div className="progress" role="status">Working on your request…</div>}
+    {!appId && !newPage && <><div className="page-heading"><div><small>YOUR SHOWROOM, CONNECTED</small><h1>{pathname === '/dashboard' ? 'A clear view of your day.' : 'Every purchase, in one place.'}</h1><p>Open a saved purchase below to continue from its last saved step, or start a new fictional customer journey.</p></div><button onClick={() => router.push('/new')}>＋ New application</button></div>{homePage ? <><DashboardCards counts={list.counts} onOpen={openDashboardTotal}/><DashboardRecentWork
+        rows={list.rows} query={query} status={status} statuses={allowedStatuses} filters={filters}
+        banks={masters.banks || []} vehicles={masters.prices || []} page={page} hasMore={!!list.hasMore}
+        loading={listState.loading} error={listState.error}
+        onQuery={value => { setQuery(value); setPage(0); }} onStatus={value => { setStatus(value); setPage(0); }}
+        onFilter={(key,value) => { setFilters(current => ({...current,[key]:value})); setPage(0); }}
+        onClear={() => { openDashboardTotal(); setStatus(''); }} onPage={setPage}
+        onOpen={id => router.push('/applications/'+id)} onRetry={() => { void reconnect(); }}
+        formatDate={date} statusLabel={title}/></> : <Card title="Search purchases"><p className="muted saved-work-help">To reopen saved work after signing in, search for the same DRAFT-… or DM-… reference, then choose Resume or View. Saved details stay with that purchase.</p><div className="filters"><label className="field">Search reference, fictional name or exact demo contact<input value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} placeholder="Search saved work…"/></label><label className="field">Status<select value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}><option value="">All statuses</option>{['DRAFT', 'VERIFIED', 'PROFILE_READY', 'QUOTED', 'LEAD_CREATED', 'SUBMITTED', 'WITHDRAWN'].map(x => <option key={x}>{x}</option>)}</select></label></div><div className="form-grid search-extra"><label className="field">Selected bank<select value={filters.bank} onChange={e => { setFilters({ ...filters, bank: e.target.value }); setPage(0); }}><option value="">All banks</option>{masters.banks?.map((b: Data) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label className="field">Vehicle<select value={filters.vehicle} onChange={e => { setFilters({ ...filters, vehicle: e.target.value }); setPage(0); }}><option value="">All vehicles</option>{masters.prices?.map((v: Data) => <option key={v.id} value={v.variant_id}>{v.brand} {v.model} {v.variant}</option>)}</select></label><label className="field">Created from (IST)<input type="date" value={filters.from} onChange={e => { setFilters({ ...filters, from: e.target.value }); setPage(0); }}/></label><label className="field">Created through (IST)<input type="date" value={filters.to} onChange={e => { setFilters({ ...filters, to: e.target.value }); setPage(0); }}/></label></div><div className="lead-list">{list.rows.map((r: Data) => <button className="lead-row" key={r.id} onClick={() => router.push(`/applications/${r.id}`)}><span><b>{r.dm_reference || r.draft_reference}</b><small>{r.full_name} · {r.scenario_code}</small><small className="masked-contact">Contact {r.masked_contact}</small></span><Badge>{title(r.status)}</Badge><span className="muted">{date(r.updated_at)}</span><span className="button record-action">{['SUBMITTED', 'WITHDRAWN'].includes(r.status) ? 'View' : 'Resume'}<DashboardIcon name="arrow"/></span></button>)}{!list.rows.length && <div className="empty"><h3>Your workspace is ready.</h3><p>No purchases match this view. Create an application to begin.</p></div>}</div><div className="actions"><button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page + 1}</span><button className="secondary" disabled={!list.hasMore} onClick={() => setPage(page + 1)}>Next</button></div></Card>}</>}
+    {newPage && <><WorkflowStepper current={0} available={[true,false,false,false,false]}/><CustomerLookup key={session.branch} busy={busy} onLookup={(identifier,{signal}) => api('/customer-lookups',{identifier},undefined,signal)} onContinue={async(data,key) => { const saved=await api('/customer-lookups/continue',{selection:data.selection,key});router.push(`/applications/${saved.id}?step=1`); }}/></>}
     {appId && !p && <Card><p>Loading the saved purchase…</p></Card>}
-        {p && <>{step === 0 ? <div className="page-heading customer-heading"><div><h1>Customer Details</h1><small>{app.dm_reference || app.draft_reference} · Saved {date(app.updated_at)}</small></div></div> : <><div className="purchase-savebar" role="status"><b>{app.dm_reference || app.draft_reference}</b><span>{busy ? "Saving / checking…" : "Server record · " + date(app.updated_at)} · Unsaved form edits require Save</span></div><div className="page-heading"><div><small>{app.dm_reference || app.draft_reference}{step > 0 && <> · {app.scenario_code}</>}</small><h1>{c.name}</h1><p>{c.code} · {c.contact} · Saved {date(app.updated_at)}</p></div><Badge kind={locked ? 'green' : 'blue'}>{title(app.status)}</Badge></div></>}<nav className="stepper" aria-label="Purchase stages">{['Customer', 'Vehicle', 'Finance', 'Documents', 'Review', ...(locked ? ['Delivery & history'] : [])].map((s, i) => <button key={s} aria-current={step === i ? 'step' : undefined} className={step === i ? 'selected' : ''} disabled={(step === 1 && busy) || (step === 0 && lookupDirty && i > 0)} onClick={() => go(i)}><span>{i + 1}</span>{s}</button>)}</nav>{locked && step < 5 && <p className="notice">Submitted or withdrawn purchase: original evidence is read-only. <button className="text-button" onClick={() => go(5)}>View delivery and history →</button></p>}
+        {p && <>{step === 0 ? null : step >= 1 ? null : <><div className="purchase-savebar" role="status"><b>{app.dm_reference || app.draft_reference}</b><span>{busy ? "Saving / checking…" : "Server record · " + date(app.updated_at)} · Unsaved form edits require Save</span></div><div className="page-heading"><div><small>{app.dm_reference || app.draft_reference}{step > 0 && <> · {app.scenario_code}</>}</small><h1>{c.name}</h1><p>{c.code} · {c.contact} · Saved {date(app.updated_at)}</p></div><Badge kind={locked ? 'green' : 'blue'}>{title(app.status)}</Badge></div></>}<WorkflowStepper current={step} available={availableSteps} locked={locked} busy={((step>=1)&&busy)} onSelect={go}/>{locked && step < 5 && <p className="notice">Submitted or withdrawn purchase: original evidence is read-only. <button className="text-button" onClick={() => go(5)}>View delivery and history →</button></p>}
         {step === 0 && <>
-          {!locked && <CustomerLookup key={session.branch + appId} busy={busy} initialData={p} onReset={() => { refreshRequest.current++;setLookupDirty(true); }} onLookup={(identifier,{signal}) => api(`/applications/${appId}/customer-lookup`,{identifier,version:app.row_version},undefined,signal)} onContinue={async(data,key) => { if(data.selection)await api(`/applications/${appId}/customer-lookup/continue`,{selection:data.selection,key});setLookupDirty(false);go(1); }}/>}
-          {f && p.customerReady && !lookupDirty && <>{locked && <CustomerProfileSummary data={p}/>}<Card><details><summary>Edit profile details / view history</summary><form key={f.id} onSubmit={e => { e.preventDefault(); const values = Object.fromEntries(new FormData(e.currentTarget)); perform(() => act('profile', values)); }}><div className="form-grid"><Field label="Address" name="address" value={p.address?.address}/><Field label="City" name="city" value={p.address?.city}/><Field label="State" name="state" value={p.address?.state}/><label className="field">Employment<select name="employment_type" defaultValue={p.employment?.employment_type}><option>SALARIED</option><option>SELF_EMPLOYED</option></select></label><Field label="Fictional employer/business" name="employer" value={p.employment?.employer}/><Field label="Occupation" name="occupation" value={p.employment?.occupation}/>{[['net_income', 'Net monthly income'], ['other_income', 'Other income'], ['total_existing_emi', 'Existing total EMI'], ['other_obligations', 'Other obligations']].map(([k, label]) => <Field key={k} label={label + ' (INR)'} name={k} value={f[k]} type="number" required={k === 'net_income'}/>)}<Field label="Reason for this new profile version" name="reason" value="Customer-provided correction in demonstration"/></div><button disabled={busy || locked || !p.customerReady}>Save profile version</button></form><details><summary>Profile history</summary>{p.profileHistory.map((h: Data) => <p key={h.version}>v{h.version} · {h.data_source} · {date(h.captured_at)} · {h.correction_reason || 'Original fictional retrieval'}</p>)}</details></details></Card></>}
+          <CustomerLookup key={session.branch + appId} readOnly={locked} busy={busy||!online} initialData={p} secondaryAction={customerEditor} onReset={() => { refreshRequest.current++;setLookupDirty(true); }} onLookup={(identifier,{signal}) => api(`/applications/${appId}/customer-lookup`,{identifier,version:app.row_version},undefined,signal)} onContinue={async(data,key) => { if(data.selection){await api(`/applications/${appId}/customer-lookup/continue`,{selection:data.selection,key});await refresh();}setLookupDirty(false);go(1); }}/>
         </>}
-        {step === 1 && <VehicleStep key={app.id} prices={masters.prices||[]} quote={p.quote} savedVehicle={p.savedVehicle} busy={busy||!online} locked={locked} loadQuotation={loadVehicleQuotation} saveAndContinue={saveVehicleAndContinue}/>}
-        {step === 2 && <FinanceStep key={app.id+'-'+session.branch} purchase={p} busy={busy} locked={locked} online={online} compare={saveFinanceInputs} select={resultId=>perform(async()=>{await act('select',{resultId});go(3);})}/>}
-        {step === 3 && <>{review && p.documents.find((d: Data) => d.id === review) ? <Review busy={busy} doc={p.documents.find((d: Data) => d.id === review)} perform={perform} close={() => setReview(null)}/> : <><Card title="Documents for this purchase"><p>Upload → safety scan → fixture extraction or manual transcription → exact-version review. Original files stay private.</p><div className="actions"><button disabled={busy || locked || !app.dm_reference} onClick={() => perform(async () => setSamples(await api(`/applications/${appId}/samples`, {})))}>Get demo sample documents</button><button className="secondary" onClick={() => go(4)}>Review submission →</button></div>{samples.length > 0 && <div className="sample-links"><b>Download these samples, then upload them against the checklist below.</b>{samples.map(s => <a key={s.id} href={`/api/v1/samples/${s.id}`} download={s.name}>{s.name} ↓</a>)}</div>}<p className="muted">PDF, PNG or JPEG · 10 MiB · 20 PDF pages · 25 megapixels. No direct hardware-scanner control.</p></Card><div className="documents">{p.requirements.map((r: Data) => { const d = p.documents.find((x: Data) => x.document_type_id === r.document_type_id); return <Card key={r.id} title={r.name}><Badge kind={d?.match?.status === 'CONFIRMED' && d.match.requirement_id === r.id ? 'green' : 'amber'}>{d?.match?.status === 'CONFIRMED' && d.match.requirement_id === r.id ? 'Ready to include' : d?.sourceIssue ? 'Replacement required' : d?.scan_status === 'CLEAN' ? 'Uploaded safely · Review required' : d ? title(d.scan_status) : 'Required · missing'}</Badge><p>Recipient: {r.recipient === 'CRM' ? 'Dealer CRM / DMS' : 'Selected bank'}</p>{d && <><b>{d.file_name} · v{d.version}</b>{d.match?.status === 'CONFIRMED' && d.match.requirement_id !== r.id && <p className="notice">The checklist changed. Review again; a changed quotation requires a new matching sample.</p>}{d.sourceIssue && <p className="notice" role="alert">{d.sourceIssue}</p>}{!d.sourceIssue && d.scan_status === 'CLEAN' && !(d.match?.status === 'CONFIRMED' && d.match.requirement_id === r.id) && <p className="notice">Next: Review exact version, check the fields, then Confirm exact version and purchase.</p>}<p>{d.scan?.reason || 'Awaiting safety worker.'}</p><small>{d.scan?.engine_version} {d.scan?.signature_version && '· definitions ' + d.scan.signature_version}</small></>}<label className="file-picker">{d ? 'Choose replacement' : 'Choose file'}<input type="file" accept="application/pdf,image/png,image/jpeg" disabled={busy || locked} onChange={e => { const file = e.target.files?.[0]; if (file)
-            uploadFile(r.document_type_id, file); e.target.value = ''; }}/></label><div className="actions"><button className="secondary" disabled={busy || locked} onClick={() => setCamera(r.document_type_id)}>Take photo</button>{d?.scan_status === 'CLEAN' && <button disabled={locked} onClick={() => setReview(d.id)}>Review exact version</button>}{d && ['BLOCKED', 'UNKNOWN'].includes(d.scan_status) && <button className="secondary" disabled={busy || locked} onClick={() => perform(() => api(`/documents/${d.id}/rescan`, {}))}>Retry safety check</button>}</div>{retryUpload?.typeId === r.document_type_id && !busy && <p className="notice">Upload was interrupted. Reconnect and reload saved state first if disconnected. Retry uses the same reservation and cannot duplicate a finalized version. <button className="secondary" disabled={!online} onClick={()=>{if(retryUpload)uploadFile(retryUpload.typeId,retryUpload.file);}}>Retry interrupted upload</button> <button className="secondary" onClick={()=>{uploadOperations.current.clear();setRetryUpload(null);}}>Discard pending upload</button></p>}{camera === r.document_type_id && <Camera onClose={() => setCamera(null)} onFile={file => uploadFile(r.document_type_id, file)}/>}</Card>; })}</div>{!p.requirements.length && <p className="notice">Select a current offer to generate the checklist.</p>}<details><summary>Original version history ({p.documents.length})</summary>{p.documents.map((d: Data) => <p key={d.id}>{d.name} v{d.version} · {d.scan_status} · {d.sha256}</p>)}</details></>}</>}
-        {step === 4 && <Card title="Review before sharing" className="review-page">
-            <dl className="review-summary"><dt>Permanent purchase reference</dt><dd>{app.dm_reference || 'Not created'}</dd><dt>Customer</dt><dd>{c.name}</dd><dt>On-road quotation</dt><dd>{INR(p.quote?.on_road_total)}</dd><dt>Requested loan</dt><dd>{INR(app.requested_loan)}</dd><dt>Down payment</dt><dd>{INR(app.down_payment)}</dd><dt>Selected lender</dt><dd>{preflight?.bankName || 'Not selected'}</dd>{p.selection && <><dt>Annual interest rate</dt><dd>{annualRateLabel(p.results.find((r: Data) => r.id === p.selection.result_id)?.annual_rate)}</dd></>}<dt>Tenure</dt><dd>{app.tenure} months</dd></dl>
-            <section className="review-section" aria-labelledby="review-files-heading">
-                <h3 id="review-files-heading">Exact files included</h3>
-                {preflight?.documents?.length ? <ul className="review-included-files">{preflight.documents.map((d: Data) => {
-                    const original=p.documents.find((v: Data)=>v.id===d.versionId && v.sha256===d.sha256);
-                    return <li className="review-included-file" key={d.versionId} data-version-id={d.versionId}>
-                        <div><strong>{original?.name || title(d.documentType)}</strong><span className="review-file-name">{original?.file_name || 'Filename unavailable'}</span></div>
-                        <span className="review-file-version">{original ? `Version ${original.version}` : 'Version unavailable'} · {d.recipient === 'CRM' ? 'Dealer CRM / DMS' : preflight?.bankName || 'Selected bank'}</span>
-                        <small>SHA-256 <code>{d.sha256}</code></small>
-                    </li>;
-                })}</ul> : <p>No ready documents yet. Complete the checks shown here.</p>}
-            </section>
-            <section className="review-section" aria-labelledby="review-checks-heading">
-                <h3 id="review-checks-heading">Submission checks</h3>
-                {preflight?.blockers?.map((b: Data, i: number) => <button className="blocker" key={i} disabled={busy} onClick={() => go(b.step)}>{b.message} →</button>)}
-                {reviewStatus==='ready' && <p className="success" role="status">All current submission checks pass.</p>}
-                {['checking','expired'].includes(reviewStatus) && <p className="notice" role="status">Checking current evidence…</p>}
-                {reviewStatus==='unavailable' && <p className="notice" role="alert">Current evidence could not be checked. Submission is paused; checks retry automatically when connected.</p>}
-                <button className="secondary" disabled={busy || locked || !online} onClick={() => perform(async () => setPreflight(await api(`/applications/${appId}/preflight`)))}>Recheck current evidence</button>
-            </section>
-            <section className="review-section" aria-labelledby="review-submit-heading">
-                <h3 id="review-submit-heading">Final submission</h3>
-                <p className="review-destinations">Submit the reviewed application to the Dealer CRM and {preflight?.bankName || 'the selected bank'}. This is not a loan approval.</p>
-                <button disabled={busy || locked || !online || reviewStatus!=='ready'} onClick={submitReview}>{submitting ? 'Submitting…' : busy ? 'Please wait…' : 'Submit to Dealer CRM'}</button>
-                {!locked && reviewStatus==='blocked' && <p className="notice">Complete the checks above before submitting.</p>}
-            </section>
-        </Card>}
-        {step === 5 && <><Card title={app.last_submitted_at ? "Your purchase and submission are saved" : "Purchase saved · not submitted"}><Badge kind="green">{app.dm_reference}</Badge>{app.last_submitted_at && <div role="status" aria-live="polite" aria-label="Submission and delivery status"><p>Application submitted.</p>{["CRM","BANK"].map(target=><p key={target} data-delivery-summary={target}>{target === "CRM" ? "Dealer CRM" : p.snapshot?.summary.selectedBank.name || preflight?.bankName || "Selected bank"} {deliveryStatus(p.deliveries.find((d:Data)=>d.target===target)).description}</p>)}</div>}<p>Each destination is tracked independently. A local receipt is not a bank's lending decision.</p>{p.snapshotProblem && <p className="notice" role="alert">{p.snapshotProblem}</p>}{p.snapshot && <p>Frozen snapshot v{p.snapshot.version} · {date(p.snapshot.frozen_at)}<br /><code>{p.snapshot.sha256}</code></p>}</Card><Card title="Frozen submission summary">{p.snapshot ? <><p>Read from the hash-checked snapshot captured at submission. Later profile or catalogue changes do not change these values.</p><dl><dt>Customer</dt><dd>{p.snapshot.summary.customer.name} · {p.snapshot.summary.customer.code}</dd><dt>Quotation total</dt><dd>{INR(p.snapshot.summary.vehicle.on_road_total)}</dd><dt>Principal / tenure</dt><dd>{INR(p.snapshot.summary.loan.principal)} · {p.snapshot.summary.loan.tenure} months</dd><dt>Selected bank</dt><dd>{p.snapshot.summary.selectedBank.name}</dd><dt>Annual interest rate</dt><dd>{annualRateLabel(p.snapshot.summary.selectedBank.rate)}</dd><dt>Monthly EMI</dt><dd>{INR(p.snapshot.summary.selectedBank.emi)}</dd><dt>Processing fee / tax</dt><dd>{INR(p.snapshot.summary.selectedBank.fee)} / {INR(p.snapshot.summary.selectedBank.tax)}</dd><dt>Terms version</dt><dd>{p.snapshot.summary.selectedBank.terms}</dd></dl><h3>Exact submitted documents</h3>{p.snapshot.documents.map((d: Data) => { const original = p.documents.find((v: Data) => v.id === d.versionId); return <div className="submitted-document" key={d.versionId}><b>{original?.name || d.documentType} · v{original?.version ?? 'unknown'} · {d.recipient}</b><small>SHA-256 <code>{d.sha256}</code></small>{original?.scan_status === 'CLEAN' ? <a className="button secondary" href={"/api/v1/documents/" + d.versionId + "/original"} download>Download exact {original.name.toLowerCase()}</a> : <p>Original unavailable: safety checks must pass before download.</p>}</div>; })}</> : <p>{p.snapshotProblem || (app.last_submitted_at ? 'Submission is saved. Loading frozen details…' : 'No submitted snapshot exists yet. Complete Review and Submit first.')}</p>}</Card><div className="two-col">{p.deliveries.map((d: Data) => <Card key={d.id} title={d.target === 'CRM' ? 'Dealer CRM / DMS simulator' : (p.snapshot?.summary.selectedBank.name || preflight?.bankName || 'Selected bank') + ' simulator'}><Badge kind={deliveryStatus(d).confirmed ? 'green' : 'amber'}>{d.state==='SIMULATED_SENT' && !deliveryStatus(d).confirmed ? 'Confirmation unavailable' : title(d.state)}</Badge><p>{d.last_error || 'Local receipt: ' + (d.receipt_reference || 'Not observed')}</p><p>Attempts {d.attempt_count}/3 · Next retry {date(d.next_retry_at)}</p><button className="secondary" disabled={busy || !['RETRY_WAIT', 'UNKNOWN_RECEIPT'].includes(d.state) || d.attempt_count >= 3} onClick={() => perform(() => api(`/deliveries/${d.id}/retry`, {}), 'Existing retry schedule retained; the attempt budget is unchanged.')}>Retry this destination only</button>{deliveryStatus(d).confirmed ? <small>Receipt recorded. A successful destination cannot be resent.</small> : d.attempt_count >= 3 ? <small>Retry budget exhausted. Demo owner investigation is required; no new lead is generated.</small> : !d.state.match(/RETRY_WAIT|UNKNOWN_RECEIPT/) ? <small>{d.state === 'SIMULATED_SENT' ? 'Receipt evidence is unavailable. Do not resend; ask the demo owner to reconcile the saved receipt.' : d.state === 'SIMULATED_PENDING' ? 'Fixture acceptance is pending. No bank approval is implied; no new send is scheduled.' : d.state === 'BLOCKED' ? 'Delivery is blocked. Ask the demo owner to inspect the reason; no automatic resend is permitted.' : 'No manual retry is available in this state. The worker handles queued delivery.'}</small> : null}<details><summary>Attempt evidence</summary>{p.submissionDetailsPending && <p>Loading saved attempt evidence…</p>}{d.attempts.map((v: Data) => <p key={v.attempt_number}>{v.attempt_number} · {v.transport_outcome} · {date(v.completed_at)}<br />{v.redacted_message}</p>)}</details></Card>)}</div><Card title="Purchase timeline"><ol className="timeline">{p.timeline.map((t: Data, i: number) => <li key={i}><b>{title(t.to_status)}</b><small>{date(t.changed_at)} IST</small><p>{t.reason}</p></li>)}</ol><details><summary>Withdraw sharing permission</summary><p>Blocks unsent deliveries. Completed simulator copies and immutable history are retained.</p><button className="secondary" disabled={busy || !!app.withdrawn_at} onClick={() => perform(() => api(`/applications/${appId}/withdraw`, {}))}>Withdraw sharing permission</button></details></Card></>}
+        {step === 1 && <VehicleStep key={app.id} prices={masters.prices||[]} quote={p.quote} savedVehicle={p.savedVehicle} busy={busy||!online} locked={locked} loadQuotation={loadVehicleQuotation} saveAndContinue={saveVehicleAndContinue} onBack={()=>go(0)}/>}
+        {step === 2 && <FinanceStep key={app.id+'-'+session.branch} purchase={p} busy={busy} locked={locked} online={online} compare={saveFinanceInputs} select={confirmFinanceAndContinue} onBack={()=>go(1)}/>}
+        {step === 3 && <DocumentsStep key={app.id+'-'+session.branch} appId={app.id} initial={p.attachment} locked={locked} online={online} request={api} onBusy={setBusy} onBack={()=>go(2)} onContinue={()=>go(4)} onSaved={refresh}/>}
+        {step === 4 && <ReviewStep purchase={p} check={preflight} status={reviewStatus} busy={busy} submitting={submitting} online={online} locked={locked} onGo={go} onSubmit={submitReview} onRetry={()=>setReviewRetry(x=>x+1)}/>}
+        {step === 5 && <DeliveryHistory purchase={p} busy={busy} onDashboard={()=>router.push('/dashboard')} onRetry={id=>void perform(()=>api(`/deliveries/${id}/retry`,{}))} onWithdraw={()=>void perform(()=>api(`/applications/${appId}/withdraw`,{}))} onRefresh={()=>void refresh().catch(e=>setError(e.message))}/>}
         </>}
-    <footer>Inoficia | DriveMatch · Local salesperson demonstration · Times shown in Asia/Kolkata · No live provider access</footer></main></div></FieldErrors.Provider>;
+    <footer>Inoficia | DriveMatch · Local salesperson demonstration · Times shown in Asia/Kolkata · No live provider access</footer></main></div></div></FieldErrors.Provider>;
 }

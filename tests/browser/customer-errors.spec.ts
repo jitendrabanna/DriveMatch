@@ -4,9 +4,9 @@ import {invalidIdentifierMessage,customerNotFoundMessage,customerNotUniqueMessag
 const cfg=JSON.parse(readFileSync('.local/bootstrap.json','utf8')),root=process.env.DM_TEST_EVIDENCE_DIR||'test-results/customer-errors-20261105';
 const input=(page:Page)=>page.getByLabel('Mobile Number / Aadhaar Number / PAN Number');
 const next=(page:Page)=>page.getByRole('button',{name:'Continue to Vehicle'});
-async function login(page:Page){await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();await page.getByRole('button',{name:/New application/}).click();await expect(input(page)).toBeVisible();}
+async function login(page:Page){await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();await page.getByRole('button',{name:/New application/}).click();await expect(input(page)).toBeVisible();}
 async function lookup(page:Page,value:string){await input(page).fill(value);await input(page).press('Enter');}
-async function cleared(page:Page){await expect(page.locator('.customer-summary')).toHaveCount(0);await expect(next(page)).toHaveCount(0);await expect(page.getByText('Asha',{exact:true})).toHaveCount(0);}
+async function cleared(page:Page){await expect(page.locator('.customer-summary')).toHaveCount(1);await expect(page.locator('.customer-summary dd')).toHaveText(Array(18).fill('—'));await expect(next(page)).toBeDisabled();await expect(page.getByText('Asha',{exact:true})).toHaveCount(0);}
 for(const [width,height] of [[390,844],[768,1024],[1440,900]])test(`Invalid input never requests lookup; not-found never falls back ${width}x${height}`,async({page,browserName})=>{
  await page.setViewportSize({width,height});await login(page);let requests=0;const urls:string[]=[];
  page.on('request',r=>{urls.push(r.url());if(new URL(r.url()).pathname==='/api/v1/customer-lookups')requests++;});

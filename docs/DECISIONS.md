@@ -1,5 +1,11 @@
 # Phase 1 decisions — 22 October 2026
 
+## 28 November 2026 — Review and immutable Delivery & history
+
+The approved Review/History repair carries the optional zero-or-one general attachment flow into the saved summary and final submission. Review readiness is tied to the application row version plus a hash of the displayed customer, vehicle, bank, financial profile and attachment revision. It settles without periodic readiness polling; relevant changes, expiry or explicit error recovery cause a new check. Final server validation remains authoritative. The one Submit to Dealer CRM action still commits both configured local destinations, with the existing independent retries and recipient allowlists; it is authenticated staff submission intent, not fabricated customer approval.
+
+New phase1-v5 snapshots freeze missing display/configuration fields, exact original file metadata and a private archived copy of the reviewed vehicle image. A source/hash/object-write failure blocks freeze. History reads frozen values and preserves all older documents and audit events; missing historical facts are not inferred from current masters. Delivery progress uses a separate bounded refresh mechanism, with terminal states stopping updates. No new SQL migration, seed, integration, earlier-screen redesign or live-provider change. [Implementation and evidence](REVIEW_HISTORY_LAYOUT_20261128.md).
+
 ## 10 November 2026 — Screen 5 Review repair
 
 The requested one-action Review replaces separate role-play sharing choices for the local synthetic demonstration. Preserve the existing independent CRM and selected-bank delivery mechanism, with both recipients stated next to **Submit to Dealer CRM**. Do not infer bank acceptance or create customer-consent grants from this click. New hash-protected phase1-v3 snapshots record server-authenticated staff intent; historical snapshots are not rewritten and retain their original permission checks. Required clean originals, exact reviews/matches, current quotation/offer/profile, staff authorization and environment guards remain mandatory. No Customer/Vehicle/Finance/Document redesign, migration, seed or external integration.
@@ -104,3 +110,7 @@ The automatic context-backed evaluation must carry the captured application revi
 ## Current bank display names — 10 November 2026, Finance section 4
 
 The latest explicit owner mapping supersedes the previous Finance-only aliases: A → HDFC Bank, B → ICICI Bank, C → State Bank of India. Use the existing `banks.name` master, updated by checksum-bound BANK_DISPLAY_NAMES/v1, so Finance results, selected-bank Review labels, catalogue filters and new snapshots agree. Stable IDs/codes, sample rates/fees and all existing financial evidence remain unchanged. Remove the frontend name-map function. Historical submitted objects are not relabelled; their exact recorded content/hash remains authoritative. No logo, external link, live connection, partnership claim or additional disclaimer panel is introduced. [Implementation and evidence](BANK_DISPLAY_NAMES_20261110.md).
+
+## 28 November 2026 — approved Documents simplification
+
+The current user prompt supersedes three mandatory typed documents and manual OCR/matching for the local demo Documents journey. Zero/one general attachment is valid after automatic real safety checks. Legacy files are retained and never auto-selected. To preserve recipient boundaries, the optional general file is sent to CRM only; bank routing and the structured bank payload are unchanged. New snapshots use phase1-v4/allowlist-v3; historical snapshots keep their original rules. No customer approvals or extraction records are manufactured. Details: [Documents report](DOCUMENTS_LAYOUT_20261128.md).

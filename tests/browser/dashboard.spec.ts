@@ -1,8 +1,8 @@
 import {test,expect,type Page} from '@playwright/test';
 import {readFileSync,mkdirSync} from 'node:fs';
 const cfg=JSON.parse(readFileSync('.local/bootstrap.json','utf8'));
-const evidence='test-results/dashboard-20261105';
-async function login(page:Page){await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace',exact:true}).click();await expect(page.getByRole('heading',{name:'A clear view of your day.'})).toBeVisible();}
+const evidence=process.env.DASHBOARD_EVIDENCE_DIR || 'test-results/dashboard-20261105';
+async function login(page:Page){await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace',exact:true}).click();await expect(page.getByRole('heading',{name:'A clear view of your day.'})).toBeVisible();}
 const cards=[['Saved purchases',''],['Leads created','LEAD_CREATED'],['Submitted','SUBMITTED'],['Withdrawn','WITHDRAWN']];
 for(const [width,height] of [[390,844],[768,1024],[1440,900]])test(`Dashboard totals open matching saved purchases at ${width}x${height}`,async({page,browserName})=>{
  await page.setViewportSize({width,height});await login(page);
@@ -11,7 +11,8 @@ for(const [width,height] of [[390,844],[768,1024],[1440,900]])test(`Dashboard to
   await page.getByRole('button',{name:/Dashboard/}).click();
   const link=page.getByRole('link',{name:'View '+label.toLowerCase(),exact:true});
   const count=status?initial.counts.find((r:any)=>r.status===status)?.count||0:initial.counts.reduce((n:number,r:any)=>n+Number(r.count),0);
-  await expect(link.locator('.stat')).toHaveText(String(count));
+  await expect(link.locator('.stat')).toHaveText(BigInt(count).toLocaleString('en-IN'));
+  await expect(link).toHaveAccessibleDescription(BigInt(count).toLocaleString('en-IN'));
   await link.focus();await expect(link).toBeFocused();
   const bounds=await link.boundingBox();expect(bounds!.width).toBeGreaterThanOrEqual(44);expect(bounds!.height).toBeGreaterThanOrEqual(44);
   await page.keyboard.press('Enter');await expect(page).toHaveURL(new RegExp('/leads'+(status?'\\?status='+status:'')+'$'));
@@ -23,8 +24,8 @@ for(const [width,height] of [[390,844],[768,1024],[1440,900]])test(`Dashboard to
   await page.reload();await expect(page.getByRole('combobox',{name:'Status',exact:true})).toHaveValue(status);await expect(page.locator('.lead-row b')).toHaveText(expected.rows.map((r:any)=>r.dm_reference||r.draft_reference));
  }
  // A dashboard total starts a clean view instead of retaining a hidden search.
- await page.getByRole('button',{name:/Dashboard/}).click();await page.getByLabel('Search reference, fictional name or exact demo contact').fill('no-results-dashboard-check');
- await expect(page.locator('.lead-row')).toHaveCount(0);await page.getByRole('link',{name:'View submitted',exact:true}).click();
+ await page.getByRole('button',{name:/Dashboard/}).click();await expect(page).toHaveURL(/\/dashboard$/);await expect(page.getByRole('heading',{name:'Recent work',exact:true})).toBeVisible();await page.getByLabel('Search reference, fictional name or exact demo contact').fill('no-results-dashboard-check');
+ await expect(page.getByText('No purchases match this view. Create an application to begin.')).toBeVisible();await page.getByRole('link',{name:'View submitted',exact:true}).click();
  await expect(page.getByLabel('Search reference, fictional name or exact demo contact')).toHaveValue('');await expect(page.getByRole('combobox',{name:'Selected bank',exact:true})).toHaveValue('');await expect(page.getByText('Page 1',{exact:true})).toBeVisible();
  const submitted=await (await page.request.get('/api/v1/applications?status=SUBMITTED')).json();await expect(page.locator('.lead-row b')).toHaveText(submitted.rows.map((r:any)=>r.dm_reference||r.draft_reference));
  await page.goBack();await expect(page).toHaveURL(/\/dashboard$/);await expect(page.getByRole('link',{name:'View submitted',exact:true})).toBeVisible();

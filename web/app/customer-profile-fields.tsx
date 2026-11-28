@@ -1,11 +1,14 @@
 type Data=Record<string,any>;
-export function CustomerProfileSummary({data}:{data:Data}){
- const f=data.financialProfile;
- return <div className="two-col customer-summary">
-  <section className="card" aria-label="Customer Profile"><h2>Customer Profile</h2><CustomerProfileFields data={data}/></section>
-  <section className="card" aria-label="Financial Summary — Simulated"><h2>Financial Summary — Simulated</h2>
-   {f.data_source==='DECLARED_DEMO'&&<small>Declared correction · v{f.version}</small>}
-   <FinancialProfileFields profile={f}/>
+function ProfileIcon({financial=false}:{financial?:boolean}) {
+ return <span className="customer-panel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true" focusable="false">{financial?<><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 8V6a2 2 0 0 1 2-2h13M16 11h5v5h-5a2 2 0 0 1 0-5Z"/></>:<><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></>}</svg></span>;
+}
+export function CustomerProfileSummary({data,loading=false}:{data:Data|null;loading?:boolean}){
+ const f=data?.financialProfile;
+ return <div className="customer-summary" aria-busy={loading}>
+  <section className="card customer-profile-panel" aria-label="Customer Profile"><div className="customer-panel-heading"><ProfileIcon/><h2>Customer Profile</h2>{!data&&!loading&&<small>Awaiting lookup</small>}</div><CustomerProfileFields data={data}/></section>
+  <section className="card customer-financial-panel" aria-label="Financial Summary — Simulated"><div className="customer-panel-heading"><ProfileIcon financial/><h2 aria-label="Financial Summary — Simulated">Financial Summary</h2><span className="badge">Simulated</span></div>
+   <FinancialProfileFields profile={f} empty={!data}/>
+   {f?.data_source==='DECLARED_DEMO'&&<small>Declared correction · v{f.version}</small>}
   </section>
  </div>;
 }
@@ -20,25 +23,17 @@ const dateOnly=(value:unknown)=>{
  const text=String(value).slice(0,10);
  return /^\d{4}-\d{2}-\d{2}$/.test(text)?text.split('-').reverse().join('/'):'Not supplied';
 };
-
-export function CustomerProfileFields({data}:{data:Data}){
- const c=data.customer||{},a=data.address,e=data.employment;
- return <dl>
-  <dt>Name</dt><dd>{shown(c.name)}</dd><dt>Customer reference</dt><dd>{shown(c.code)}</dd>
-  <dt>Mobile number</dt><dd>{shown(c.mobile)}</dd><dt>Email</dt><dd>{shown(c.email)}</dd><dt>Date of birth</dt><dd>{dateOnly(c.dateOfBirth)}</dd>
-  {c.aadhaarMasked&&<><dt>Aadhaar</dt><dd>{c.aadhaarMasked}</dd></>}{c.panMasked&&<><dt>PAN</dt><dd>{c.panMasked}</dd></>}
-  <dt>Address</dt><dd>{shown(a?.address)}</dd><dt>City / state</dt><dd>{shown(a?.city)} / {shown(a?.state)}</dd>
-  {a?.postal_code&&<><dt>Postal code</dt><dd>{a.postal_code}</dd></>}{a?.country&&<><dt>Country</dt><dd>{a.country}</dd></>}
-  <dt>Employment</dt><dd>{shown(e?.employment_type?.replaceAll('_',' '))}</dd><dt>Employer / business</dt><dd>{shown(e?.employer)}</dd><dt>Occupation</dt><dd>{shown(e?.occupation)}</dd>
-  {e?.city&&<><dt>Employment city</dt><dd>{e.city}</dd></>}{e?.start_date&&<><dt>Employment start date</dt><dd>{dateOnly(e.start_date)}</dd></>}
- </dl>;
+export function CustomerProfileFields({data}:{data:Data|null}){
+ const c=data?.customer||{},a=data?.address,e=data?.employment;
+ const fields=[['Name',shown(c.name)],['Customer reference',shown(c.code)],['Mobile number',shown(c.mobile)],['Email',shown(c.email)],['Date of birth',dateOnly(c.dateOfBirth)],['Aadhaar',shown(c.aadhaarMasked)],['PAN',shown(c.panMasked)],['Country',shown(a?.country)],['City / state',a?.city||a?.state?shown(a?.city)+' / '+shown(a?.state):'Not supplied'],['Employment',shown(e?.employment_type?.replaceAll('_',' '))],['Employer / business',shown(e?.employer)],['Occupation',shown(e?.occupation)],['Address',shown(a?.address)]];
+ // Retain additional supported source fields rather than silently dropping them.
+ if(a?.postal_code)fields.push(['Postal code',a.postal_code]);
+ if(e?.city)fields.push(['Employment city',e.city]);
+ if(e?.start_date)fields.push(['Employment start date',dateOnly(e.start_date)]);
+ return <dl className="customer-fields">{fields.map(([label,value])=><div className={label==='Address'?'customer-field customer-field-wide':'customer-field'} key={label}><dt>{label}</dt><dd>{data?value:'—'}</dd></div>)}</dl>;
 }
-
-export function FinancialProfileFields({profile:f}:{profile:Data}){
- return <dl>
-  <dt>Net monthly income</dt><dd>{money(f.net_income)}</dd><dt>Other monthly income</dt><dd>{money(f.other_income)}</dd>
-  <dt>Existing loan EMI / month</dt><dd>{money(f.total_existing_emi)}</dd><dt>Other monthly obligations</dt><dd>{money(f.other_obligations)}</dd>
-  <dt>Illustrative credit score</dt><dd>{shown(f.score)}</dd>
-  {f.turnover!==null&&f.turnover!==undefined&&<><dt>Turnover</dt><dd>{money(f.turnover)}</dd></>}
- </dl>;
+export function FinancialProfileFields({profile:f,empty=false}:{profile?:Data;empty?:boolean}){
+ const fields=[['Net monthly income',money(f?.net_income)],['Other monthly income',money(f?.other_income)],['Existing loan EMI / month',money(f?.total_existing_emi)],['Other monthly obligations',money(f?.other_obligations)],['Illustrative credit score',shown(f?.score)]];
+ if(f?.turnover!==null&&f?.turnover!==undefined)fields.push(['Turnover',money(f.turnover)]);
+ return <dl className="customer-financial-fields">{fields.map(([label,value])=><div className="customer-field" key={label}><dt>{label}</dt><dd>{empty?'—':value}</dd></div>)}</dl>;
 }

@@ -1,4 +1,4 @@
-import { Body,Controller,Get,Inject,Param,Post,Put,Req,Res } from '@nestjs/common';
+import { Body,Controller,Get,Inject,Param,Post,Put,Query,Req,Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Request,Response } from 'express';
 import { actor } from '../../shared/http.js';
@@ -12,6 +12,14 @@ export class DocumentController {
     constructor(
     @Inject('DocumentService')
     private readonly service: typeof domainService) { }
+    @Get('applications/:id/attachment')
+    async attachment(@Req() req:Request,@Param('id') id:string){return this.service.attachmentRead(await actor(req),id);}
+    @Post('applications/:id/attachment/uploads')
+    async attachmentUpload(@Req() req:Request,@Param('id') id:string,@Body() b:any){return this.service.reserve(await actor(req,true),id,{...b,slot:'GENERAL'});}
+    @Post('applications/:id/attachment/remove')
+    async removeAttachment(@Req() req:Request,@Param('id') id:string,@Body() b:any){return this.service.clearAttachment(await actor(req,true),id,b,true);}
+    @Post('applications/:id/attachment/discard')
+    async discardAttachment(@Req() req:Request,@Param('id') id:string,@Body() b:any){return this.service.clearAttachment(await actor(req,true),id,b,false);}
     @Post('applications/:id/samples')
     async samples(
     @Req()
@@ -67,7 +75,7 @@ export class DocumentController {
     @Param('id')
     id: string, 
     @Res()
-    res: Response) { const file = await this.service.documentRead(await actor(req), id); res.type(file.mime).send(file.bytes); }
+    res: Response, @Query('page') page?:string) { const file = await this.service.documentRead(await actor(req), id,false,page===undefined?1:Number(page)); res.type(file.mime).send(file.bytes); }
     @Get('documents/:id/original')
     async original(
     @Req()

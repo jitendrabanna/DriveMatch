@@ -14,7 +14,7 @@ for(const manual of [false,true])test(`Document calendar ${manual?'manual transc
   lines.forEach((text,i)=>sheet.drawText(text,{x:40,y:780-i*40,size:16,font}));bytes=Buffer.from(await pdf.save());
  }else bytes=await client.request('/samples/'+sample.id,undefined,{bytes:true});
  await page.setViewportSize(manual?{width:390,height:844}:{width:1440,height:900});await page.goto('/');
- await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace',exact:true}).click();await expect(page.getByRole('heading',{name:'A clear view of your day.'})).toBeVisible();
+ await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace',exact:true}).click();await expect(page.getByRole('heading',{name:'A clear view of your day.'})).toBeVisible();
  await page.goto(`/applications/${d.app.id}?step=3`);const card=page.locator('.documents .card').filter({has:page.getByRole('heading',{name:'Application form',exact:true})});
  await card.locator('input[type=file]').setInputFiles({name:manual?'manual-date.pdf':sample.name,mimeType:'application/pdf',buffer:bytes});await expect(card.getByRole('button',{name:'Review exact version'})).toBeVisible({timeout:60000});await card.getByRole('button',{name:'Review exact version'}).click();
  if(manual)await page.getByRole('button',{name:'Review fields',exact:true}).click();

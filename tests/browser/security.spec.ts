@@ -2,7 +2,7 @@ import {test,expect,Page} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 const cfg=JSON.parse(readFileSync('.local/bootstrap.json','utf8'));
 const fixture=JSON.parse(readFileSync('test-results/security-fixtures.json','utf8'));
-async function login(page:Page) {await page.goto('/');await page.getByLabel('Demo username').fill('boundary');await page.getByLabel('Password',{exact:true}).fill(cfg.boundaryPassword);await page.getByRole('button',{name:'Sign in to workspace',exact:true}).click();await expect(page.getByRole('heading',{name:'A clear view of your day.'})).toBeVisible();}
+async function login(page:Page) {await page.goto('/');await page.getByLabel('Username').fill('boundary');await page.getByLabel('Password',{exact:true}).fill(cfg.boundaryPassword);await page.getByRole('button',{name:'Sign in to workspace',exact:true}).click();await expect(page.getByRole('heading',{name:'A clear view of your day.'})).toBeVisible();}
 test('S9-UI1 offline actions do not dispatch; reconnect reads server state only',async({page,browserName})=>{
  await login(page);await page.setViewportSize({width:390,height:844});await page.goto(`/applications/${fixture.application}?step=4`);
  await page.getByRole('button',{name:'Accept dealer sharing',exact:true}).click();await page.getByRole('button',{name:'Accept bank sharing',exact:true}).click();

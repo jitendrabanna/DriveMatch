@@ -1,4 +1,5 @@
-import { sampleSourceIssue } from '../../shared/document-samples.js';
+import {reviewPresentation,freezeArtwork} from './presentation.js';
+import {optionalEvidence} from '../document/attachment.js';
 import { ConflictException,HttpException,NotFoundException,ServiceUnavailableException } from '@nestjs/common';
 import { Actor,Tx,decrypt,hash,insert,objectRead,privateRead,privateWrite,requireValue,tenant } from '../../shared/platform.js';
 import { application,assertVersion,bump,current } from '../application/state.js';
@@ -13,13 +14,20 @@ import { demoAuthorization,validDemoAuthorization } from './demo-authorization.j
 async function recipientPolicies(tx:Tx) {
  const policies:any={};
  for(const target of ['CRM','BANK']){
-  const row=await tx.selectFrom('recipient_policy_versions').selectAll().where('target','=',target).where('version','=',2).executeTakeFirstOrThrow();
+  const row=await tx.selectFrom('recipient_policy_versions').selectAll().where('target','=',target).where('version','=',3).executeTakeFirstOrThrow();
   const definition=policySchema.parse(row.definition);
   requireValue(definition.target===target && policyHash(definition)===row.sha256,'Recipient policy integrity failed.');
   policies[target]={...row,definition};
  }
  return policies;
 }
+export async function snapshotVehicle(a:Actor,id:string){return tenant(a.tenant,async tx=>{
+ await permission(tx,a,'purchase.read');await application(tx,a,id);
+ const row=await tx.selectFrom('application_submission_snapshots').select(['object_key','sha256']).where('application_id','=',id).executeTakeFirstOrThrow();
+ const snapshot=privateRead(row.object_key,row.sha256),asset=snapshot.vehicle?.artwork;
+ if(snapshot.scope.application!==id||!asset)throw new NotFoundException('Historical vehicle image is not recorded.');
+ return {bytes:objectRead(asset.key,asset.sha256),mime:asset.mime};
+});}
 export async function evidence(tx: Tx, a: Actor, app: any, requireCustomerSharing = false) {
     // Profile versions are shared by a customer's separate purchases. Serialize
     // preparation/freeze with profile edits in another purchase without merging them.
@@ -43,40 +51,17 @@ export async function evidence(tx: Tx, a: Actor, app: any, requireCustomerSharin
         blockers.push({ step: 2, message: 'Update the comparison and explicitly select a current, complete offer.' });
     if (app.withdrawn_at)
         blockers.push({ step: 4, code: 'PURCHASE_WITHDRAWN', message: 'This purchase was withdrawn.' });
-    const requirements = await tx.selectFrom('application_document_requirements as req').innerJoin('document_types as t', 't.id', 'req.document_type_id').selectAll('req').select(['t.name', 't.code', 't.recipient']).where('req.application_id', '=', app.id).where('req.is_current', '=', true).execute();
-    if (!requirements.length)
-        blockers.push({ step: 3, message: 'Generate the selected-bank checklist.' });
-    const docs: any[] = [];
-    for (const req of requirements) {
-        if(!policies[req.recipient]?.definition.documentTypes.includes(req.code)) { blockers.push({step:3,message:`${req.name}: recipient policy does not permit this document.`});continue; }
-        const v = await tx.selectFrom('documents as d').innerJoin('document_versions as v', 'v.document_id', 'd.id').selectAll('v').where('d.application_id', '=', app.id).where('d.document_type_id', '=', req.document_type_id).orderBy('v.version', 'desc').executeTakeFirst();
-        const match = v ? await tx.selectFrom('document_lead_matches as m').innerJoin('document_reviews as r', 'r.id', 'm.review_id').select(['m.id', 'm.review_id', 'm.requirement_id', 'm.status', 'r.decision']).where('m.document_version_id', '=', v.id).where('m.application_id', '=', app.id).where('m.superseded_at', 'is', null).executeTakeFirst() : null;
-        let documentProblem: string | null = null;
-        if (!v) documentProblem = 'Upload the matching file in Documents.';
-        else if (v.scan_status !== 'CLEAN') documentProblem = v.scan_status === 'PENDING' ? 'Safety check is still processing. Wait for it to finish.' : 'Safety check did not pass. Open Documents and follow the safety reason before retrying or replacing the file.';
-        else documentProblem = await sampleSourceIssue(tx,v.sha256,app.id,req.document_type_id,req.name,q?.id);
-        if (!documentProblem && (match?.status !== 'CONFIRMED' || match?.decision !== 'APPROVED' || match?.requirement_id !== req.id))
-            documentProblem = match?.decision === 'CRITICAL_MISMATCH' ? 'Critical document mismatch. Choose replacement with the correct document for this purchase.' : 'Uploaded safely. Open Review exact version in Documents, check the fields, then Confirm exact version and purchase.';
-        if (documentProblem || !v || !match) {
-            blockers.push({ step: 3, message: `${req.name}: ${documentProblem || "Current document review is unavailable. Reopen Documents and review the current file."}` });
-            continue;
-        }
-        try {
-            objectRead(v.object_key, v.sha256);
-        }
-        catch {
-            blockers.push({ step: 3, message: `${req.name}: original integrity check failed.` });
-            continue;
-        }
-        docs.push({ versionId: v.id, sha256: v.sha256, documentType: req.code, recipient: req.recipient, matchId: match.id, reviewId: match.review_id });
-    }
+    const optional=await optionalEvidence(tx,app);
+    blockers.push(...optional.blockers);
+    const docs:any[]=optional.docs;
     const destinations:any={};
     for(const target of ['CRM','BANK']) {
         const rows=await tx.selectFrom('integration_endpoints').selectAll().where('branch_id','=',a.branch).where('target','=',target).where('active','=',true).execute();
         try { requireValue(rows.length===1,'Expected exactly one configured destination.'); destinations[target]=endpointContract(rows[0],target,a.branch,r?.bank_id); }
         catch { blockers.push({step:4,code:'DESTINATION_CONFIGURATION',message:target+': restore one approved local simulator endpoint and its retry policy before sharing or submitting.'}); }
     }
-    const scope = { application: app.id, reference: app.dm_reference, quote: q?.id, profile: f?.id, selection: s?.id, bank: r?.bank_id, terms: r?.terms_version, offer: r ? {id:r.id,rate:r.annual_rate,emi:r.emi,final:r.final_instalment,fee:r.processing_fee,tax:r.fee_tax,total:r.cash_outflow,validUntil:r.valid_until} : null, destinations, principal: app.requested_loan, downPayment: app.down_payment, tenure: app.tenure, documents: docs.sort((x, y) => x.documentType.localeCompare(y.documentType)), notice: 'demo-en-1', mapping: 'allowlist-v2', recipientPolicies: Object.fromEntries(Object.entries(policies).map(([target,p]:[string,any])=>[target,{id:p.id,version:p.version,sha256:p.sha256}])) };
+    const display=await reviewPresentation(tx,a,app,q);
+    const scope = { reviewRevision:display.revision,presentation:display.presentation, application: app.id, reference: app.dm_reference, quote: q?.id, profile: f?.id, selection: s?.id, bank: r?.bank_id, terms: r?.terms_version, offer: r ? {id:r.id,rate:r.annual_rate,emi:r.emi,final:r.final_instalment,fee:r.processing_fee,tax:r.fee_tax,total:r.cash_outflow,validUntil:r.valid_until} : null, destinations, principal: app.requested_loan, downPayment: app.down_payment, tenure: app.tenure, documents: docs.sort((x, y) => x.documentType.localeCompare(y.documentType)), notice: 'demo-en-1', mapping: 'allowlist-v3', documentFlow:'OPTIONAL_GENERAL_V1', recipientPolicies: Object.fromEntries(Object.entries(policies).map(([target,p]:[string,any])=>[target,{id:p.id,version:p.version,sha256:p.sha256}])) };
     const scopeHash = hash(JSON.stringify(scope));
     const permissions: any = {};
     // Final presenter submission is distinct from customer consent. Retain the
@@ -97,7 +82,7 @@ export async function preflight(a: Actor, id: string) { return tenant(a.tenant, 
     const deadlines=[e.q?.valid_until,e.r?.valid_until,e.r?.check_expiry,e.r?.offer_expiry,e.r?.participation_expiry].map(value=>new Date(value).getTime());
     const validUntil=deadlines.every(Number.isFinite)?new Date(Math.min(...deadlines)).toISOString():null;
     if(!e.blockers.length && !validUntil)e.blockers.push({step:4,code:'EVIDENCE_EXPIRY_UNAVAILABLE',href:`/applications/${id}?step=4`,message:'Evidence validity could not be confirmed. Reopen the saved quotation and selected offer.'});
-    return { ready: e.blockers.length === 0, blockers: e.blockers, scopeHash: e.scopeHash, bankName: e.r?.bank_name, documents: e.docs, submitted: !!app.last_submitted_at, applicationId: app.id, applicationVersion: Number(app.row_version), validUntil };
+    return { ready: e.blockers.length === 0, blockers: e.blockers, scopeHash: e.scopeHash, bankName: e.r?.bank_name, documents: e.docs, submitted: !!app.last_submitted_at, applicationId: app.id, applicationVersion: Number(app.row_version), reviewRevision:e.scope.reviewRevision,validUntil };
 }); }
 export async function consent(a: Actor, id: string, b: any) { return tenant(a.tenant, async (tx) => { await permission(tx, a, 'purchase.write'); const app = await application(tx, a, id, true); requireValue(['DEALER_SHARE', 'BANK_SHARE'].includes(b.purpose) && typeof b.accept === 'boolean', 'Choose a recipient and Accept or Decline.'); const e = await evidence(tx, a, app, true); const blocked=e.blockers.filter(x=>x.code!=='SHARING_REQUIRED'); if(blocked.length) throw new ConflictException({message:'Resolve the linked evidence checks before sharing.',blockers:blocked}); requireValue(b.scopeHash === e.scopeHash, 'The evidence changed. Review the current terms and files again.'); const t = await tx.selectFrom('consent_templates').selectAll().where('purpose', '=', b.purpose).where('active', '=', true).where('notice_version', '=', 'demo-en-1').executeTakeFirstOrThrow(); requireValue(new Date(t.valid_to) > new Date(), 'The current notice expired.'); await tx.updateTable('customer_consents').set({ status: 'SUPERSEDED' }).where('application_id', '=', id).where('purpose', '=', b.purpose).where('status', '=', 'GRANTED').execute(); await insert(tx, 'customer_consents', a.tenant, { customer_id: app.customer_id, application_id: id, template_id: t.id, bank_id: b.purpose === 'BANK_SHARE' ? e.r!.bank_id : null, purpose: b.purpose, status: b.accept ? 'GRANTED' : 'DECLINED', scope_hash: e.scopeHash, granted_at: b.accept ? new Date() : null, channel: 'DEMO_CUSTOMER_ROLEPLAY' }); await bump(tx, a, app); await audit(tx, a, b.accept ? 'RECIPIENT_PERMISSION_ACCEPTED' : 'RECIPIENT_PERMISSION_DECLINED', id, { purpose: b.purpose }); return {}; }); }
 // Read only persisted state, including on a repeated request after response loss.
@@ -128,12 +113,13 @@ export async function submit(a: Actor, id: string, b: any) {
         const dealer=await tx.selectFrom('dealer_branches as b').innerJoin('dealers as d','d.id','b.dealer_id').select(['d.code','d.name','b.name as branch','b.city','b.state']).where('b.id','=',app.branch_id).executeTakeFirstOrThrow();
         const vehicleNames=await tx.selectFrom('vehicle_prices as p').innerJoin('vehicle_variants as v','v.id','p.variant_id').innerJoin('vehicle_models as m','m.id','v.model_id').innerJoin('vehicle_brands as b','b.id','m.brand_id').select(['b.name as brand','m.name as model','v.name as variant','p.source']).where('p.id','=',e.q!.price_id).executeTakeFirstOrThrow();
         const submissionAuthorization = demoAuthorization(a.user, e.scopeHash, ['CRM','BANK']);
-        const snapshot = { schema: 'phase1-v3', submissionAuthorization, dealer, scope: e.scope, scopeHash: e.scopeHash, reference: app.dm_reference, customer: { code: c.code, name: c.full_name, contact: decrypt(c.mobile_cipher) }, vehicle: {...e.q,...vehicleNames}, loan: { principal: app.requested_loan, downPayment: app.down_payment, tenure: app.tenure }, selectedBank: { id: e.r!.bank_id, name: e.r!.bank_name, terms: e.r!.terms_version, rate: e.r!.annual_rate, emi: e.r!.emi, fee: e.r!.processing_fee, tax: e.r!.fee_tax, total: e.r!.cash_outflow }, financialSummary: { netIncome: e.f!.net_income, otherIncome: e.f!.other_income, totalExistingEmi: e.f!.total_existing_emi, otherObligations: e.f!.other_obligations, score: e.f!.score, source: e.f!.data_source }, documents: e.docs };
+        const snapshot = { schema: 'phase1-v5', submissionAuthorization, dealer, scope: e.scope, scopeHash: e.scopeHash, reference: app.dm_reference, customer: { code: c.code, name: c.full_name, contact: decrypt(c.mobile_cipher) }, vehicle: {...e.q,...vehicleNames,...e.scope.presentation.vehicle,artwork:null as any}, loan: { principal: app.requested_loan, downPayment: app.down_payment, tenure: app.tenure }, selectedBank: { id: e.r!.bank_id, name: e.r!.bank_name,rateType:e.scope.presentation.selection?.rate_type||null, terms: e.r!.terms_version, rate: e.r!.annual_rate, emi: e.r!.emi, fee: e.r!.processing_fee, tax: e.r!.fee_tax, total: e.r!.cash_outflow }, financialSummary: { netIncome: e.f!.net_income, otherIncome: e.f!.other_income, totalExistingEmi: e.f!.total_existing_emi, otherObligations: e.f!.other_obligations, score: e.f!.score, source: e.f!.data_source }, documents: e.docs };
         // Finish and read back every object before inserting any submission row.
         // A failed transaction may leave private unreferenced objects for bounded
         // reconciliation; it can never leave a partial submission in PostgreSQL.
         let key:string,sha:string; const payloads:any={};
         try {
+            snapshot.vehicle.artwork=freezeArtwork(e.scope.presentation.vehicle);
             key=privateWrite(snapshot); sha=hash(objectRead(key)); requireValue(JSON.stringify(privateRead(key,sha))===JSON.stringify(snapshot),'Stored snapshot verification failed.');
             for(const target of ['CRM','BANK']) {
                 const payload=projectRecipient(snapshot,e.policies[target].definition), objectKey=privateWrite(payload), objectHash=hash(objectRead(objectKey));
@@ -141,11 +127,11 @@ export async function submit(a: Actor, id: string, b: any) {
                 payloads[target]={objectKey,objectHash};
             }
         } catch { throw new ServiceUnavailableException({message:'Private evidence storage could not be verified. Nothing was submitted. Recheck saved evidence and retry.',blockers:[{step:4,code:'STORAGE_UNAVAILABLE',href:`/applications/${id}?step=4`,message:'Ask the demo owner to restore private storage; no destination was queued.'}]}); }
-        const snap = await insert(tx, 'application_submission_snapshots', a.tenant, { application_id: id, selection_id: e.s!.id, quote_id: e.q!.id, financial_profile_id: e.f!.id, created_by: a.user, dealer_consent_id: null, bank_consent_id: null, version: 1, object_key: key, sha256: sha, schema_version: 'phase1-v3', frozen_at: new Date() });
+        const snap = await insert(tx, 'application_submission_snapshots', a.tenant, { application_id: id, selection_id: e.s!.id, quote_id: e.q!.id, financial_profile_id: e.f!.id, created_by: a.user, dealer_consent_id: null, bank_consent_id: null, version: 1, object_key: key, sha256: sha, schema_version: 'phase1-v5', frozen_at: new Date() });
         const ev = await insert(tx, 'outbound_events', a.tenant, { application_id: id, snapshot_id: snap.id, event_type: 'PURCHASE_SUBMISSION', event_version: 1, event_key: 'submit:' + id, queued_at: new Date(), status: 'QUEUED' });
         for (const target of ['CRM', 'BANK']) {
             const endpoint=e.scope.destinations[target], docList=e.docs.filter(d=>d.recipient===target);
-            const sub = await insert(tx, 'outbound_submissions', a.tenant, { event_id: ev.id, endpoint_id: endpoint.id, target, payload_key: payloads[target].objectKey, payload_hash: payloads[target].objectHash, payload_schema_version: 'allowlist-v2', idempotency_key: `${id}:${target}:v1`, state: 'QUEUED', next_retry_at: new Date() });
+            const sub = await insert(tx, 'outbound_submissions', a.tenant, { event_id: ev.id, endpoint_id: endpoint.id, target, payload_key: payloads[target].objectKey, payload_hash: payloads[target].objectHash, payload_schema_version: 'allowlist-v3', idempotency_key: `${id}:${target}:v1`, state: 'QUEUED', next_retry_at: new Date() });
             for (const d of docList)
                 await insert(tx, 'outbound_submission_documents', a.tenant, { submission_id: sub.id, document_version_id: d.versionId, confirmed_match_id: d.matchId, approved_review_id: d.reviewId, document_type_snapshot: d.documentType, delivery_method: 'LOCAL_PRIVATE_REFERENCE' });
         }
@@ -207,9 +193,9 @@ export async function deliver(tx: Tx, tenantId: string, claimed: any) {
     if(app.withdrawn_at) {
         await observe('BLOCKED','Submission withdrawn. Unsent deliveries are blocked; completed copies are not recalled.'); return;
     }
-    if(snapshot.schema_version==='phase1-v3') {
+    if(['phase1-v3','phase1-v4','phase1-v5'].includes(snapshot.schema_version)) {
         const authorization=content.submissionAuthorization;
-        if(content.schema!=='phase1-v3' || !validDemoAuthorization(authorization,snapshot.created_by,content.scopeHash,sub.target,Object.keys(content.scope.destinations||{}))) {
+        if(content.schema!==snapshot.schema_version || !validDemoAuthorization(authorization,snapshot.created_by,content.scopeHash,sub.target,Object.keys(content.scope.destinations||{}))) {
             await observe('BLOCKED','Exact local presenter submission authorization is invalid. No send was made.'); return;
         }
         try { await workerPermission(tx,{user:authorization.actor,branch:app.branch_id},'submission.send'); }
@@ -221,7 +207,7 @@ export async function deliver(tx: Tx, tenantId: string, claimed: any) {
         .select(['c.id','c.bank_id']).where('c.application_id','=',app.id).where('c.purpose','=',purpose)
         .where('c.status','=','GRANTED').where('c.scope_hash','=',content.scopeHash)
         .where('t.active','=',true).where('t.valid_from','<=',new Date()).where('t.valid_to','>',new Date()).executeTakeFirst();
-    if(content.schema==='phase1-v3' || !grant || (sub.target==='BANK' && grant.bank_id!==content.scope.bank)) {
+    if(['phase1-v3','phase1-v4','phase1-v5'].includes(content.schema) || !grant || (sub.target==='BANK' && grant.bank_id!==content.scope.bank)) {
         await observe('BLOCKED','Sharing permission withdrawn, expired or no longer valid for this recipient. Completed copies are not recalled.'); return;
     }
     }
@@ -234,7 +220,7 @@ export async function deliver(tx: Tx, tenantId: string, claimed: any) {
         requireValue(!content.scope.destinations || JSON.stringify(approved)===JSON.stringify(contract),'Endpoint version changed.');
     } catch { await observe('BLOCKED','Local destination configuration changed or is invalid. The approved payload was not sent.'); return; }
     try {
-        if(sub.payload_schema_version==='allowlist-v2') {
+        if(['allowlist-v2','allowlist-v3'].includes(sub.payload_schema_version)) {
             const binding=content.scope.recipientPolicies?.[sub.target];
             const policy=binding?await tx.selectFrom('recipient_policy_versions').selectAll().where('id','=',binding.id).executeTakeFirst():null;
             requireValue(policy && policy.version===binding.version && policy.sha256===binding.sha256 && policyHash(policySchema.parse(policy.definition))===policy.sha256,'Policy mismatch');
@@ -242,10 +228,18 @@ export async function deliver(tx: Tx, tenantId: string, claimed: any) {
         }
         requireValue(Array.isArray(payload.documents),'Missing document inventory');
         for(const d of payload.documents) {
+            if(['phase1-v4','phase1-v5'].includes(content.schema)){
+                requireValue(content.scope.documentFlow==='OPTIONAL_GENERAL_V1'&&sub.payload_schema_version==='allowlist-v3'&&d.type==='GENERAL'&&sub.target==='CRM'&&payload.documents.length<=1,'Invalid optional attachment routing');
+                const binding=await tx.selectFrom('outbound_submission_documents as sd').innerJoin('document_versions as v','v.id','sd.document_version_id').innerJoin('documents as doc','doc.id','v.document_id').innerJoin('document_types as t','t.id','doc.document_type_id')
+                    .select(['doc.application_id','sd.document_type_snapshot','sd.confirmed_match_id','sd.approved_review_id','t.code']).where('sd.submission_id','=',sub.id).where('sd.document_version_id','=',d.version).executeTakeFirst();
+                requireValue(binding&&binding.application_id===app.id&&binding.document_type_snapshot==='GENERAL'&&binding.code==='GENERAL'&&!binding.confirmed_match_id&&!binding.approved_review_id,'Invalid optional attachment binding');
+                requireValue(content.documents.some((x:any)=>x.versionId===d.version&&x.sha256===d.sha256&&x.recipient==='CRM'&&x.documentType==='GENERAL'),'Attachment not frozen');
+            }else{
             const binding=await tx.selectFrom('outbound_submission_documents as sd').innerJoin('document_lead_matches as m','m.id','sd.confirmed_match_id').innerJoin('document_reviews as r','r.id','sd.approved_review_id')
                 .select(['m.status','m.application_id','m.document_version_id','m.superseded_at','r.decision','r.document_version_id as reviewed_version'])
                 .where('sd.submission_id','=',sub.id).where('sd.document_version_id','=',d.version).executeTakeFirst();
             requireValue(binding && binding.status==='CONFIRMED' && binding.application_id===app.id && binding.document_version_id===d.version && binding.reviewed_version===d.version && !binding.superseded_at && binding.decision==='APPROVED','Invalid review/match');
+            }
             const v=await tx.selectFrom('document_versions').selectAll().where('id','=',d.version).executeTakeFirstOrThrow();
             requireValue(v.scan_status==='CLEAN' && v.sha256===d.sha256,'Unsafe document'); objectRead(v.object_key,d.sha256);
         }

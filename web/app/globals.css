@@ -85,3 +85,10 @@ button,.button,input,select,summary{scroll-margin-top:180px}
 @media(max-width:600px){.review-included-file{grid-template-columns:minmax(0,1fr)}.review-file-version{text-align:left}.review-page .review-summary{column-gap:16px}}
 @media(max-width:1200px){.finance-step .finance-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.finance-step .finance-inputs{grid-template-columns:minmax(0,1fr)}}
+
+/* One Resume/View treatment for Dashboard and Leads. The Leads row remains
+   the single native button; its visual action must not be a nested control. */
+.record-action { min-height: 44px; padding: 10px 12px; font-size: 13px; white-space: nowrap; }
+.record-action svg { width: 16px; height: 16px; flex-shrink: 0; }
+.lead-row:hover .record-action { background: #1747b4; }
+.lead-row:focus-visible .record-action { outline: 3px solid #7398f1; outline-offset: 3px; }

@@ -1,13 +1,16 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {WorkflowActions} from './workflow-layout';
 import {comparisonCurrent,financeContext,financeSnapshotKey,financeInputKey,financeValidation,normalizedMoney,annualRateLabel,type FinanceInputs,type FinanceSnapshot} from './finance-inputs';
+import {FinanceIcon,OfferTerms,commonOfferTiming,selectableOffer,financeMoney as INR,financeDate as date} from './finance-offers';
 type Data=Record<string,any>;
-const INR=(v:unknown)=>{if(v===null||v===undefined)return 'Not supplied';const [w,f='']=String(v).split('.');return '₹'+BigInt(w).toLocaleString('en-IN')+'.'+f.padEnd(2,'0');};
-const date=(v:string)=>v?new Date(v).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Not observed';
 const title=(s:string)=>s.replaceAll('_',' ').toLowerCase().replace(/^./,c=>c.toUpperCase());
-export function FinanceStep({purchase:p,busy,locked,online,compare,select}:{purchase:Data;busy:boolean;locked:boolean;online:boolean;compare:(snapshot:FinanceSnapshot)=>Promise<Data>;select:(resultId:string)=>Promise<void>}){
+export function FinanceStep({purchase:p,busy,locked,online,compare,select,onBack}:{purchase:Data;busy:boolean;locked:boolean;online:boolean;compare:(snapshot:FinanceSnapshot)=>Promise<Data>;select:(resultId:string)=>Promise<void>;onBack:()=>void}){
  const [input,setInput]=useState<FinanceInputs>({principal:p.app.requested_loan??'650000.00',downPayment:p.app.down_payment??'170000.00',tenure:String(p.app.tenure??60)});
  const [error,setError]=useState(''),[serverFields,setServerFields]=useState<Record<string,string>>({}),[phase,setPhase]=useState('idle'),[settled,setSettled]=useState(0),[retry,setRetry]=useState(0),[now,setNow]=useState(Date.now());
+ const [pending,setPending]=useState<{scope:string;id:string}|null>(null),[terms,setTerms]=useState<Data|null>(null),[confirming,setConfirming]=useState(false),[confirmationError,setConfirmationError]=useState('');
+ const confirmAlert=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(confirmationError)confirmAlert.current?.focus();},[confirmationError]);
  const flight=useRef(false),failed=useRef(''),alive=useRef(true),latest=useRef({p,input,online,locked,compare}),selecting=useRef(false);
  latest.current={p,input,online,locked,compare};
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
@@ -37,36 +40,55 @@ export function FinanceStep({purchase:p,busy,locked,online,compare,select}:{purc
   const next={...input,[field]:value};setInput(next);
   // Reformatting the same failed input is not a new attempt. Keep its explicit
   // retry action instead of clearing the error and leaving an idle comparison.
-  if(financeInputKey(next)!==key){failed.current='';setError('');setServerFields({});}
+  if(financeInputKey(next)!==key){failed.current='';setError('');setServerFields({});setConfirmationError('');setPending(null);}
  }
- const canSelect=current&&valid&&!error&&!flight.current&&phase!=='waiting'&&phase!=='saving'&&!busy&&!locked&&online;
- async function choose(id:string){
-  if(!canSelect||selecting.current)return;
-  const at=Date.now(),state=latest.current,offer=state.p.results.find((r:Data)=>r.id===id);
-  if(!comparisonCurrent(state.p,state.input,at)||!offer||Date.parse(offer.valid_until)<=at){setNow(at);return;}
-  selecting.current=true;try{await select(id);}finally{selecting.current=false;}
+ const updating=phase==='waiting'||phase==='saving'||flight.current;
+ const usable=current&&valid&&!error&&!updating;
+ const canSelect=usable&&!busy&&!locked&&online&&!confirming;
+ const scope=JSON.stringify([contextKey,p.check?.id]);
+ const selectedId=usable?(pending?.scope===scope?pending.id:p.selection?.result_id||''):'';
+ const selected=p.results?.find((r:Data)=>r.id===selectedId);
+ const canConfirm=canSelect&&selectableOffer(selected,p.check?.id,now);
+ const timing=commonOfferTiming(p.results||[]);
+ const shown:Data[]=p.results?.length?p.results:[{id:'empty-1'},{id:'empty-2'},{id:'empty-3'}];
+ async function confirm(){
+  if(!canConfirm||selecting.current)return;
+  const at=Date.now(),state=latest.current,offer=state.p.results.find((r:Data)=>r.id===selectedId);
+  if(!comparisonCurrent(state.p,state.input,at)||!selectableOffer(offer,state.p.check?.id,at)){setNow(at);return;}
+  selecting.current=true;setConfirming(true);setConfirmationError('');
+  try{await select(offer.id);}catch(cause){if(alive.current)setConfirmationError((cause as Error).message||'Could not confirm this offer. Please retry.');}
+  finally{selecting.current=false;if(alive.current)setConfirming(false);}
  }
  return <div className="finance-step">
-  <section className="card" aria-labelledby="finance-heading"><h2 id="finance-heading">Find suitable financing</h2>
-   <p>Same principal and tenure across all outcomes. Fixed annual nominal rate; monthly reducing balance; first payment after one month. Fees and illustrative tax are paid upfront.</p>
-   {p.quote&&<p className="notice">Saved on-road price / LTV basis: <b>{INR(p.quote.on_road_total)}</b> · Quote v{p.quote.version}</p>}
+  <section className="card finance-input-panel" aria-labelledby="finance-heading">
+   <div className="finance-panel-heading"><h2 id="finance-heading"><FinanceIcon/>Find suitable financing</h2>{p.quote&&<span>Saved on-road price / LTV basis: <b>{INR(p.quote.on_road_total)}</b> · Quote v{p.quote.version}</span>}</div>
    <form onSubmit={e=>e.preventDefault()}><div className="finance-inputs">
-    {([['principal','Requested loan (INR)'],['downPayment','Down payment (INR)']] as const).map(([name,label])=><label className="field" key={name}>{label}<input name={name} aria-label={label} type="text" inputMode="decimal" autoComplete="off" value={input[name]} disabled={locked||selecting.current} aria-invalid={!!fields[name]} aria-describedby={fields[name]?`finance-${name}-error`:undefined} onChange={e=>change(name,e.target.value)}/>{fields[name]&&<small className="field-error" id={`finance-${name}-error`}>{fields[name]}</small>}</label>)}
-    <label className="field">Tenure<select name="tenure" aria-label="Tenure" value={input.tenure} disabled={locked||selecting.current} aria-invalid={!!fields.tenure} aria-describedby={fields.tenure?'finance-tenure-error':undefined} onChange={e=>change('tenure',e.target.value)}>{[12,24,36,48,60,72,84].map(n=><option key={n} value={n}>{n} months</option>)}</select>{fields.tenure&&<small className="field-error" id="finance-tenure-error">{fields.tenure}</small>}</label>
+    {([['principal','Requested loan (INR)'],['downPayment','Down payment (INR)']] as const).map(([name,label])=><label className="field" key={name}>{label}<input name={name} aria-label={label} type="text" inputMode="decimal" autoComplete="off" value={input[name]} disabled={locked||confirming} aria-invalid={!!fields[name]} aria-describedby={fields[name]?`finance-${name}-error`:undefined} onChange={e=>change(name,e.target.value)}/>{fields[name]&&<small className="field-error" id={`finance-${name}-error`}>{fields[name]}</small>}</label>)}
+    <label className="field">Tenure<select name="tenure" aria-label="Tenure" value={input.tenure} disabled={locked||confirming} aria-invalid={!!fields.tenure} aria-describedby={fields.tenure?'finance-tenure-error':undefined} onChange={e=>change('tenure',e.target.value)}>{[12,24,36,48,60,72,84].map(n=><option key={n} value={n}>{n} months</option>)}</select>{fields.tenure&&<small className="field-error" id="finance-tenure-error">{fields.tenure}</small>}</label>
    </div></form>
-   {!quoteValid&&<p role="alert" className="notice">The vehicle quotation is missing or expired. Return to Vehicle to save a current quotation.</p>}
-   {quoteValid&&!valid&&!locked&&<p role="status">Enter valid finance details to compare offers.</p>}
-   {online&&!locked&&!error&&valid&&!current&&<p role="status">Updating offers…</p>}
-   {error&&<div className="error" role="alert">{error}<div><button className="secondary" disabled={!online||busy||locked||!valid} onClick={()=>{failed.current='';setError('');setServerFields({});setRetry(n=>n+1);}}>Retry comparison</button></div></div>}
-   {current&&!error&&!flight.current&&<p>Saved comparison · CURRENT · Expires {date(p.check.expires_at)} · {p.check.calculation_version}</p>}
+   <div className="finance-comparison-state">
+    <p>Same principal and tenure · Fixed annual rate · Fees upfront</p>
+    <div role="status" aria-live="polite">{!online?'Reconnect to update or confirm offers.':!quoteValid?'The vehicle quotation is missing or expired. Return to Vehicle to save a current quotation.':error?'Comparison could not update.':!valid?'Enter valid finance details to compare offers.':usable?'Comparison current':locked?'Saved comparison is not current. This purchase is read-only.':'Updating offers…'}</div>
+    {usable&&<small className="finance-common-time">{timing.quoted&&<>Quoted {date(timing.quoted)} IST · </>}{timing.until?<>Valid until {date(timing.until)} IST</>:<>Comparison valid until {date(p.check.expires_at)} IST · Check each bank’s offer validity.</>}</small>}
+   </div>
+   {!quoteValid&&<p role="alert" className="finance-inline-error">The vehicle quotation is missing or expired.</p>}
+   {error&&<div className="error" role="alert">{error} <button className="secondary" disabled={!online||busy||locked||!valid} onClick={()=>{failed.current='';setError('');setServerFields({});setRetry(n=>n+1);}}>Retry comparison</button></div>}
   </section>
-  <div className="offers" aria-busy={phase==='saving'||phase==='waiting'}>{(current&&!error&&!flight.current?p.results:[]).map((r:Data)=><section key={r.id} className={'card '+(p.selection?.result_id===r.id?'chosen':'')}>
-   <h2>{r.bank_name}</h2><span className={'badge '+(r.outcome==='INDICATIVE_MATCH'?'green':'amber')}>{title(r.outcome)}</span><p>{annualRateLabel(r.annual_rate)}</p>
-   <strong className="emi">{r.outcome==='UNAVAILABLE'?'—':INR(r.emi)}</strong><small>Monthly EMI · {r.tenure} months</small>
-   <dl><dt>Requested principal</dt><dd>{INR(r.loan_amount)}</dd><dt>Processing fee</dt><dd>{INR(r.processing_fee)}</dd><dt>Illustrative fee tax</dt><dd>{INR(r.fee_tax)}</dd><dt>Final instalment</dt><dd>{INR(r.final_instalment)}</dd><dt>Total scheduled payments</dt><dd>{INR(r.total_repayment)}</dd><dt>Loan cash outflow</dt><dd>{INR(r.cash_outflow)}</dd></dl>
-   <p className="muted">Excludes down payment. Fees are not financed. Token receipt is not subtracted again.</p><p>{r.reason==='Illustrative criteria met; no lender decision.'?'Criteria met; subject to lender assessment.':r.reason}</p>
-   <small>Quoted {date(r.quoted_at)}<br/>Valid until {date(r.valid_until)} · {r.terms_version}</small>
-   <button disabled={!canSelect||r.outcome!=='INDICATIVE_MATCH'||r.cash_outflow===null||Date.parse(r.valid_until)<=now} onClick={()=>void choose(r.id)}>{p.selection?.result_id===r.id?'Continue with selected offer':'Confirm selection & create lead'}</button>
-  </section>)}</div>
+  <fieldset className={'offers finance-offers'+(!usable?' outdated':'')} aria-busy={updating}>
+   <legend className="finance-sr-only">Bank offers</legend>
+   {shown.map((r:Data,index:number)=>{const placeholder=!r.bank_name,checked=selectedId===r.id,unavailable=placeholder||!selectableOffer(r,p.check?.id,now);return <section key={r.id} className={'card finance-offer'+(checked?' chosen':'')} aria-labelledby={`bank-${index}`} onClick={e=>{if(!(e.target as HTMLElement).closest('button,a')&&canSelect&&!unavailable){setPending({scope,id:r.id});setConfirmationError('');}}}>
+    <label className="finance-offer-choice"><span className="finance-bank-icon"><FinanceIcon bank/></span><h2 id={`bank-${index}`}>{r.bank_name||'Bank offer'}</h2><input type="radio" name="finance-offer" aria-label={r.bank_name?`Select ${r.bank_name}`:`Bank offer ${index+1} unavailable`} checked={checked} disabled={!canSelect||unavailable} onChange={()=>{setPending({scope,id:r.id});setConfirmationError('');}}/></label>
+    <div className="finance-offer-status"><span className={'badge '+(r.outcome==='INDICATIVE_MATCH'?'green':'amber')}>{placeholder?'Awaiting comparison':title(r.outcome)}</span>{!usable&&!placeholder&&<small>Not current</small>}</div>
+    <p className="finance-rate">{placeholder?'—':annualRateLabel(r.annual_rate).replace('fixed per year','fixed p.a.')}</p>
+    <strong className="emi">{placeholder||r.outcome==='UNAVAILABLE'?'—':INR(r.emi)}</strong><small className="finance-emi-caption">Monthly EMI · {r.tenure||input.tenure} months</small>
+    <dl>{([['Requested principal','loan_amount'],['Processing fee','processing_fee'],['Illustrative fee tax','fee_tax'],['Final instalment','final_instalment'],['Total scheduled payments','total_repayment'],['Loan cash outflow','cash_outflow']] as const).map(([label,name])=><div className={'finance-cost-row'+(name==='cash_outflow'?' finance-cost-total':'')} key={name}><dt>{label}</dt><dd>{placeholder?'—':INR(r[name])}</dd></div>)}</dl>
+    <p className="finance-assessment">{placeholder?'Complete valid finance details to load offers.':r.reason==='Illustrative criteria met; no lender decision.'?'Criteria met; subject to lender assessment.':r.reason}</p>
+    <div className="finance-offer-footer"><div>{!placeholder&&!timing.quoted&&<small>Quoted {date(r.quoted_at)} IST</small>}{!placeholder&&!timing.until&&<small>Valid until {date(r.valid_until)} IST</small>}</div><button type="button" className="text-button finance-terms-button" disabled={placeholder||confirming} aria-label={`Offer terms${r.bank_name?' for '+r.bank_name:''}`} onClick={e=>{e.currentTarget.focus();setTerms(r);}}><span aria-hidden="true">ⓘ</span> Offer terms</button></div>
+   </section>;})}
+  </fieldset>
+  <p className="finance-shared-note">Cash outflow excludes down payment. Fees and illustrative tax are paid upfront. This is not a lender decision.</p>
+  {confirmationError&&<div ref={confirmAlert} tabIndex={-1} className="error finance-confirm-error" role="alert">{confirmationError}</div>}
+  <WorkflowActions secondary={<button type="button" className="secondary" disabled={busy||confirming||(valid&&!usable&&!error&&online)} onClick={onBack}>← Vehicle</button>}><button type="button" className="finance-confirm" disabled={!canConfirm} onClick={()=>void confirm()}>{confirming?'Confirming…':'Confirm selection & create lead →'}</button></WorkflowActions>
+  {terms&&<OfferTerms offer={terms} onClose={()=>setTerms(null)}/>}
  </div>;
 }

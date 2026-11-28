@@ -1,5 +1,11 @@
 # Schema refinements
 
+## Review and history snapshot extension — 28 November 2026
+
+No SQL migration or seed change. All 14 applied migration checksums remain unchanged. New submissions use **phase1-v5** in the existing immutable snapshot storage, extending the JSON summary with frozen vehicle configuration, selected rate type and original attachment metadata. The reviewed presentation fingerprint is included in evidence scope; archived local vehicle artwork is stored privately with its SHA-256 and MIME type. Existing transaction/outbox/submission tables and two destination rows are reused. Old snapshots and original objects remain unchanged.
+
+Application details/preflight expose `reviewRevision`; the authenticated `GET /api/v1/applications/:id/snapshot-vehicle` resolves only that submitted image after authorization and hash checks. Private storage keys are stripped from API presentation responses and remain excluded from destination payloads. Existing allowlist-v3 still sends the optional general file only to CRM and structured permitted financial data to the selected bank. [Files, verification and compatibility](REVIEW_HISTORY_LAYOUT_20261128.md).
+
 ## Bank display names — 10 November 2026
 
 No schema migration: BANK_DISPLAY_NAMES/v1 updates only `banks.name` on the existing source-matched demo A/B/C records. Existing `seed_installations` provides tenant/version/hash provenance. IDs, codes, row relationships, offer terms and immutable submissions remain unchanged. [Behavior and preservation evidence](BANK_DISPLAY_NAMES_20261110.md).
@@ -67,3 +73,7 @@ Additive tables `simulation_customer_identifiers` and `application_customer_look
 ## 10 November 2026 — Finance scenario-specific offer
 
 Migration `011_finance_scenario_offer.sql` adds nullable `simulation_bank_offers.scenario_profile_id` with a composite tenant/profile foreign key. Existing rows remain generic. FINANCE_OFFERS/v1 adds an available C fixture/scope for SC01 only, preserving existing offer IDs, pricing/validity and all old outcomes. Existing RLS applies; evaluation selects the exact scenario fixture or the generic one, and rejects ambiguity. No table replacement or destructive seed. See [Finance report](FINANCE_REPAIR_RESULTS_20261110.md).
+
+## 28 November 2026 — optional purchase attachment
+
+Migrations 013–014 add a tenant-isolated single general attachment slot, compare-and-swap reservation revision and one-time bounded page-count metadata. Original bytes/identity, existing typed documents, reviews and frozen snapshots remain unchanged. Versioned recipient policy v3 permits the optional GENERAL file for CRM only; bank structured fields/routing remain unchanged. No mandatory category, OCR or manual match/review is required by the new path. See [Documents implementation](DOCUMENTS_LAYOUT_20261128.md).

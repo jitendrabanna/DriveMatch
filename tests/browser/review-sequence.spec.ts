@@ -4,7 +4,7 @@ import {setup,get} from '../review-gates-helper';
 const cfg=JSON.parse(readFileSync('.local/bootstrap.json','utf8'));
 const root=(process.env.DM_TEST_EVIDENCE_DIR||'test-results/review-sequence-20261111/browser')+'/screenshots';
 async function open(page:Page,id:string){
- await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);
+ await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);
  await page.getByRole('button',{name:'Sign in to workspace'}).click();await expect(page.getByRole('button',{name:/New application/})).toBeVisible();
  await page.goto(`/applications/${id}?step=4`);await expect(page.getByRole('button',{name:'Submit to Dealer CRM',exact:true})).toBeEnabled();
 }

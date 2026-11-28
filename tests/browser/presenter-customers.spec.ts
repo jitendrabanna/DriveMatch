@@ -3,7 +3,7 @@ import {readFileSync,mkdirSync} from 'node:fs';
 const cfg=JSON.parse(readFileSync('.local/bootstrap.json','utf8')),pack=JSON.parse(readFileSync('seeds/customer-lookup-v2.json','utf8'));
 const root=process.env.DM_TEST_EVIDENCE_DIR||'test-results/presenter-seed-20261105';
 for(const [width,height] of [[390,844],[768,1024],[1440,900]])test(`Different seeded customers through the one-input lookup ${width}x${height}`,async({page,browserName})=>{
- await page.setViewportSize({width,height});await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();await page.getByRole('button',{name:/New application/}).click();
+ await page.setViewportSize({width,height});await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();await page.getByRole('button',{name:/New application/}).click();
  const input=page.getByLabel('Mobile Number / Aadhaar Number / PAN Number');let saves=0;page.on('request',r=>{if(r.url().endsWith('/customer-lookups/continue'))saves++;});
  for(const [index,sample] of pack.customers.entries()){
   await input.fill([sample.mobile,sample.aadhaar,sample.pan][index%3]);await input.press('Enter');await expect(page.getByRole('region',{name:'Customer Profile',exact:true}).getByText(sample.profile.full_name,{exact:true})).toBeVisible();

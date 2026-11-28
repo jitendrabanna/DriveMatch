@@ -1,3 +1,5 @@
+import {assertAttachmentRevision,assertCurrentReservation,GENERAL_ATTACHMENT} from './attachment.js';
+export {attachmentRead,clearAttachment} from './attachment.js';
 import { sampleFilename } from '../../shared/document-samples.js';
 import { NotFoundException } from '@nestjs/common';
 import { spawn } from 'node:child_process';
@@ -38,6 +40,7 @@ export async function validateBytes(bytes: Buffer, mime: string) { requireValue(
         requireValue(pages > 0 && pages <= 20, 'PDF must contain at most 20 pages.');
         requireValue(!/Encrypted:\s+yes/.test(info), 'Encrypted PDFs cannot be reviewed.');
         requireValue(!/\/(JavaScript|JS|OpenAction|AA|Launch|EmbeddedFiles|RichMedia)\b/.test(bytes.toString('latin1')), 'Active or embedded PDF content is not permitted.');
+        return pages;
     }
     finally {
         unlinkSync(join(storage, key));
@@ -48,6 +51,7 @@ else {
     const meta = await image.metadata();
     requireValue(meta.width && meta.height && meta.width * meta.height <= 25000000, 'Image exceeds 25 megapixels.');
     await image.resize({ width: 1200, height: 1200, fit: 'inside' }).png().toBuffer();
+    return 1;
 } }
 export async function samples(a: Actor, id: string) { return tenant(a.tenant, async (tx) => { await permission(tx, a, 'document.read'); const app = await application(tx, a, id, true); requireValue(app.dm_reference, 'Select an offer and create the lead first.'); const c = await tx.selectFrom('customers').selectAll().where('id', '=', app.customer_id).executeTakeFirstOrThrow(); const types = await tx.selectFrom('application_document_requirements as r').innerJoin('document_types as t', 't.id', 'r.document_type_id').select(['t.id', 't.code', 't.name']).where('r.application_id', '=', id).where('r.is_current', '=', true).execute(); const quote = await current(tx, 'application_vehicle_quotes', id); requireValue(quote, 'Save the vehicle quotation first.');
 const vehicle = await tx.selectFrom('vehicle_prices as p').innerJoin('vehicle_variants as v','v.id','p.variant_id').innerJoin('vehicle_models as m','m.id','v.model_id').innerJoin('vehicle_brands as b','b.id','m.brand_id').select(['b.name as brand','m.name as model','v.name as variant']).where('p.id','=',quote.price_id).executeTakeFirstOrThrow();
@@ -68,17 +72,25 @@ const result = []; for (const type of types) {
 } await audit(tx, a, 'DEMO_SAMPLES_GENERATED', id); return result; }); }
 export async function sampleRead(a: Actor, id: string) { return tenant(a.tenant, async (tx) => { await permission(tx, a, 'document.read'); const f = await tx.selectFrom('document_fixtures as f').innerJoin('document_types as t','t.id','f.document_type_id').selectAll('f').select('t.code as type_code').where('f.id', '=', id).executeTakeFirst(); if (!f)
     throw new NotFoundException(); await application(tx, a, f.application_id); return {bytes: objectRead(f.object_key, f.sha256), name: sampleFilename(f.type_code, f.expected_reference)}; }); }
-export async function reserve(a: Actor, id: string, b: any) { return tenant(a.tenant, async (tx) => { await permission(tx, a, 'purchase.write'); const app = await application(tx, a, id, true); requireValue(app.dm_reference, 'Create a lead before uploading evidence.'); requireValue(typeof b.key === 'string' && /^[a-zA-Z0-9-]{8,80}$/.test(b.key), 'Invalid upload operation key.'); const prior = await tx.selectFrom('upload_reservations').selectAll().where('application_id', '=', id).where('operation_key', '=', b.key).executeTakeFirst(); if (prior) {
+export async function reserve(a: Actor, id: string, b: any) { return tenant(a.tenant, async (tx) => { await permission(tx, a, 'purchase.write'); const app = await application(tx, a, id, true); requireValue(app.dm_reference, 'Create a lead before uploading evidence.');
+const general=b.slot==='GENERAL';
+if(general){await simulationBoundary(tx,a.branch,app.simulation_dataset_id);const type=await tx.selectFrom('document_types').select('id').where('code','=',GENERAL_ATTACHMENT).where('active','=',true).executeTakeFirstOrThrow();b={...b,typeId:type.id};}
+ requireValue(typeof b.key === 'string' && /^[a-zA-Z0-9-]{8,80}$/.test(b.key), 'Invalid upload operation key.'); const prior = await tx.selectFrom('upload_reservations').selectAll().where('application_id', '=', id).where('operation_key', '=', b.key).executeTakeFirst(); if (prior) {
     requireValue(prior.sha256 === b.sha256 && Number(prior.byte_count) === b.size && prior.document_type_id === b.typeId && prior.mime_type === b.mime && prior.file_name === b.name, 'This upload key already belongs to different bytes or checklist item.');
-    return { id: prior.id, state: prior.state, versionId: prior.document_version_id };
-} requireValue(typeof b.name === 'string' && b.name.length <= 160 && !/[\\/\x00-\x1f]/.test(b.name) && b.name !== '.' && b.name !== '..', 'Use a plain filename without directories.'); requireValue(/^[a-f0-9]{64}$/.test(b.sha256) && Number.isInteger(b.size) && b.size > 0 && b.size <= 10485760, 'Invalid size or hash; maximum is 10 MiB.'); requireValue(['application/pdf', 'image/png', 'image/jpeg'].includes(b.mime), 'Use PDF, PNG or JPEG.'); const req = await tx.selectFrom('application_document_requirements').select('id').where('application_id', '=', id).where('document_type_id', '=', b.typeId).where('is_current', '=', true).executeTakeFirst(); requireValue(req, 'This document type is not in the current checklist.'); const old = await tx.selectFrom('documents').select('id').where('application_id', '=', id).where('document_type_id', '=', b.typeId).executeTakeFirst(); const row = await insert(tx, 'upload_reservations', a.tenant, { application_id: id, document_type_id: b.typeId, document_id: old?.id || null, operation_key: b.key, sha256: b.sha256, byte_count: b.size, file_name: b.name, mime_type: b.mime, state: 'RESERVED', expires_at: new Date(Date.now() + 3600000) }); return { id: row.id, state: row.state }; }); }
+    requireValue((prior.attachment_revision!=null)===general,'Upload slot mismatch.');
+    return { id: prior.id, state: prior.state, versionId: prior.document_version_id,revision:prior.attachment_revision };
+} requireValue(typeof b.name === 'string' && b.name.length <= 160 && !/[\\/\x00-\x1f]/.test(b.name) && b.name !== '.' && b.name !== '..', 'Use a plain filename without directories.'); requireValue(/^[a-f0-9]{64}$/.test(b.sha256) && Number.isInteger(b.size) && b.size > 0 && b.size <= 10485760, 'Invalid size or hash; maximum is 10 MiB.'); requireValue(['application/pdf', 'image/png', 'image/jpeg'].includes(b.mime), 'Use PDF, PNG or JPEG.'); let slot:any=null;
+if(general){slot=await tx.selectFrom('purchase_attachment_slots').selectAll().where('application_id','=',id).executeTakeFirst();assertAttachmentRevision(slot,b.revision);}
+else {const type=await tx.selectFrom('document_types').select('code').where('id','=',b.typeId).executeTakeFirst();requireValue(type?.code!==GENERAL_ATTACHMENT,'Use the optional attachment slot.');const req=await tx.selectFrom('application_document_requirements').select('id').where('application_id','=',id).where('document_type_id','=',b.typeId).where('is_current','=',true).executeTakeFirst();requireValue(req,'This document type is not in the current checklist.');}
+const old = await tx.selectFrom('documents').select('id').where('application_id', '=', id).where('document_type_id', '=', b.typeId).executeTakeFirst(); const row = await insert(tx, 'upload_reservations', a.tenant, { application_id: id, document_type_id: b.typeId, document_id: old?.id || null, operation_key: b.key, sha256: b.sha256, byte_count: b.size, file_name: b.name, mime_type: b.mime, state: 'RESERVED', attachment_revision:general?(slot?.revision||0)+1:null, expires_at: new Date(Date.now() + 3600000) }); if(general){await tx.insertInto('purchase_attachment_slots').values({tenant_id:a.tenant,application_id:id,revision:row.attachment_revision,active_version_id:slot?.active_version_id||null,pending_reservation_id:row.id}).onConflict(oc=>oc.columns(['tenant_id','application_id']).doUpdateSet({revision:row.attachment_revision,pending_reservation_id:row.id,updated_at:new Date()})).execute();await invalidate(tx,a,app,false);await bump(tx,a,app);await audit(tx,a,'OPTIONAL_UPLOAD_STARTED',id);}
+return { id: row.id, state: row.state,revision:row.attachment_revision }; }); }
 export async function upload(a: Actor, id: string, bytes: Buffer) { return tenant(a.tenant, async (tx) => { const r = await tx.selectFrom('upload_reservations').selectAll().where('id', '=', id).forUpdate().executeTakeFirst(); requireValue(r, 'Upload reservation not found.'); await permission(tx, a, 'purchase.write'); await application(tx, a, r.application_id, true); requireValue(bytes.length === Number(r.byte_count) && hash(bytes) === r.sha256, 'Uploaded bytes do not match the reserved size/hash.'); if (r.state === 'FINALIZED')
-    return { state: r.state }; requireValue(new Date(r.expires_at) > new Date(), 'Upload expired. Start a fresh reservation.'); if (r.object_key) {
+    return { state: r.state }; await assertCurrentReservation(tx,r); requireValue(new Date(r.expires_at) > new Date(), 'Upload expired. Start a fresh reservation.'); if (r.object_key) {
     objectRead(r.object_key, r.sha256);
     return { state: r.state };
 } const key = objectWrite(bytes); await tx.updateTable('upload_reservations').set({ object_key: key, state: 'RECEIVED' }).where('id', '=', id).execute(); return { state: 'RECEIVED' }; }); }
 export async function finalize(a: Actor, id: string) { return tenant(a.tenant, async (tx) => { const r = await tx.selectFrom('upload_reservations').selectAll().where('id', '=', id).forUpdate().executeTakeFirst(); requireValue(r, 'Upload reservation not found.'); await permission(tx, a, 'purchase.write'); const app = await application(tx, a, r.application_id, true); if (r.state === 'FINALIZED')
-    return { versionId: r.document_version_id }; requireValue(r.state === 'RECEIVED' && r.object_key && new Date(r.expires_at) > new Date(), 'Upload is incomplete or expired; retry the original file.'); objectRead(r.object_key, r.sha256); const requirement=await tx.selectFrom('application_document_requirements').select('id').where('application_id','=',app.id).where('document_type_id','=',r.document_type_id).where('is_current','=',true).executeTakeFirst(); requireValue(requirement,'This checklist changed; start an upload for the current requirement.');
+    return { versionId: r.document_version_id }; await assertCurrentReservation(tx,r); requireValue(r.state === 'RECEIVED' && r.object_key && new Date(r.expires_at) > new Date(), 'Upload is incomplete or expired; retry the original file.'); objectRead(r.object_key, r.sha256); const requirement=await tx.selectFrom('application_document_requirements').select('id').where('application_id','=',app.id).where('document_type_id','=',r.document_type_id).where('is_current','=',true).executeTakeFirst(); requireValue(r.attachment_revision!=null||requirement,'This checklist changed; start an upload for the current requirement.');
 // Application row is locked: independently reserved uploads must resolve the same document.
 const existingDocument=await tx.selectFrom('documents').select('id').where('application_id','=',app.id).where('document_type_id','=',r.document_type_id).executeTakeFirst(); let doc = existingDocument?.id; if (!doc) {
     const d = await insert(tx, 'documents', a.tenant, { branch_id: a.branch, customer_id: app.customer_id, document_type_id: r.document_type_id, application_id: app.id, display_name: r.file_name, capture_source: 'UPLOAD', received_at: new Date(), lifecycle: 'ACTIVE', deletion_status: 'RETAINED' });
@@ -88,7 +100,7 @@ export async function processDocument(tx: Tx, tenantId: string, candidate: any) 
     guardEnvironment();
     const v = await tx.selectFrom('document_versions').selectAll().where('id','=',candidate.id).where('tenant_id','=',tenantId).where('scan_status','=','PENDING').forUpdate().executeTakeFirst();
     if (!v) return;
-    const owner = await tx.selectFrom('documents as d').innerJoin('finance_applications as a','a.id','d.application_id').select(['a.branch_id','a.salesperson_id','a.simulation_dataset_id']).where('d.id','=',v.document_id).executeTakeFirstOrThrow();
+    const owner = await tx.selectFrom('documents as d').innerJoin('finance_applications as a','a.id','d.application_id').select(['a.branch_id','a.salesperson_id','a.simulation_dataset_id','a.id as application_id','a.last_submitted_at','d.document_type_id']).where('d.id','=',v.document_id).executeTakeFirstOrThrow();
     try {
         await simulationBoundary(tx,owner.branch_id,owner.simulation_dataset_id);
         await workerPermission(tx,{user:owner.salesperson_id,branch:owner.branch_id},'purchase.write');
@@ -96,12 +108,15 @@ export async function processDocument(tx: Tx, tenantId: string, candidate: any) 
         await insert(tx,'document_scan_runs',tenantId,{document_version_id:v.id,sha256:v.sha256,engine:'PROCESSING_BOUNDARY',verdict:'BLOCKED',reason:'Current staff permission or local simulation boundary is unavailable. No file was opened.',scanned_at:new Date()});
         await tx.updateTable('document_versions').set({scan_status:'BLOCKED'}).where('id','=',v.id).execute(); return;
     }
+    const type=await tx.selectFrom('document_types').select('code').where('id','=',owner.document_type_id).executeTakeFirstOrThrow();
+    const general=type.code===GENERAL_ATTACHMENT;
+    let pageCount=1;
     let bytes = Buffer.alloc(0);
     let scan: any;
     try {
         bytes = objectRead(v.object_key, v.sha256);
         scan = await antivirus(bytes);
-        if(scan.verdict === 'CLEAN') { try { await validateBytes(bytes, v.mime_type); } catch(e) { scan = {...scan, verdict:'BLOCKED', reason: 'File content failed type, structure or bounded decode validation. Recapture a supported original.'}; } }
+        if(scan.verdict === 'CLEAN') { try { pageCount = (await validateBytes(bytes, v.mime_type))!; } catch(e) { scan = {...scan, verdict:'BLOCKED', reason: 'File content failed type, structure or bounded decode validation. Recapture a supported original.'}; } }
     }
     catch (e) {
         scan = { engine: 'ClamAV', verdict: 'BLOCKED', reason: 'Scanner, signature freshness or original integrity check unavailable. File remains quarantined.' };
@@ -111,7 +126,7 @@ export async function processDocument(tx: Tx, tenantId: string, candidate: any) 
         await tx.updateTable('document_versions').set({ scan_status: scan.verdict }).where('id', '=', v.id).execute();
         return;
     }
-    let preview: Buffer;
+    let preview: Buffer|undefined;
     try {
         if (v.mime_type === 'application/pdf') {
             const key = uuid(), input = join(storage, v.object_key), out = join(storage, key);
@@ -121,12 +136,23 @@ export async function processDocument(tx: Tx, tenantId: string, candidate: any) 
             preview = await sharp(bytes, { limitInputPixels: 25000000 }).resize({ width: 1400, height: 1400, fit: 'inside' }).png().toBuffer();
     }
     catch {
-        await insert(tx, 'document_scan_runs', tenantId, { document_version_id: v.id, sha256: v.sha256, engine: 'BOUNDED_PREVIEW', verdict: 'BLOCKED', reason: 'Safe preview could not be produced within parser limits. Supply a readable replacement.', scanned_at: new Date() });
+        if(!general){await insert(tx, 'document_scan_runs', tenantId, { document_version_id: v.id, sha256: v.sha256, engine: 'BOUNDED_PREVIEW', verdict: 'BLOCKED', reason: 'Safe preview could not be produced within parser limits. Supply a readable replacement.', scanned_at: new Date() });
         await tx.updateTable('document_versions').set({ scan_status: 'BLOCKED' }).where('id', '=', v.id).execute();
+        return;}
+    }
+    const previewKey = preview?objectWrite(preview):null;
+    await tx.updateTable('document_versions').set({ scan_status: 'CLEAN', preview_key: previewKey,page_count:pageCount }).where('id', '=', v.id).execute();
+    if(general){
+        // Serialize promotion with final freeze/removal. Only the latest slot reservation can activate.
+        const app=await tx.selectFrom('finance_applications').selectAll().where('id','=',owner.application_id).forUpdate().executeTakeFirstOrThrow();
+        const slot=await tx.selectFrom('purchase_attachment_slots').selectAll().where('application_id','=',app.id).executeTakeFirst();
+        const reservation=slot?.pending_reservation_id?await tx.selectFrom('upload_reservations').selectAll().where('id','=',slot.pending_reservation_id).executeTakeFirst():null;
+        if(slot&&reservation&&!app.last_submitted_at&&!app.withdrawn_at&&reservation.document_version_id===v.id&&reservation.attachment_revision===slot.revision){
+            await tx.updateTable('purchase_attachment_slots').set({active_version_id:v.id,pending_reservation_id:null,updated_at:new Date()}).where('application_id','=',app.id).execute();
+            await tx.updateTable('finance_applications').set({row_version:Number(app.row_version)+1,updated_at:new Date()}).where('id','=',app.id).execute();
+        }
         return;
     }
-    const previewKey = objectWrite(preview);
-    await tx.updateTable('document_versions').set({ scan_status: 'CLEAN', preview_key: previewKey }).where('id', '=', v.id).execute();
     const doc = await tx.selectFrom('documents').selectAll().where('id', '=', v.document_id).executeTakeFirstOrThrow();
     const rule = await tx.selectFrom('ocr_rule_sets').selectAll().where('document_type_id', '=', doc.document_type_id).where('active', '=', true).executeTakeFirstOrThrow();
     const fixture = await tx.selectFrom('document_fixtures').selectAll().where('sha256', '=', v.sha256).executeTakeFirst();
@@ -147,5 +173,10 @@ export async function review(a: Actor, id: string, b: any) { return tenant(a.ten
     }
 } requireValue(/^\d{4}-\d{2}-\d{2}$/.test(b.fields.date) && Number.isFinite(Date.parse(b.fields.date)) && new Date(b.fields.date).toISOString().slice(0,10) === b.fields.date, 'Choose a valid document date using the calendar.'); const r = await insert(tx, 'document_reviews', a.tenant, { document_version_id: id, ocr_job_id: job.id, assigned_user_id: a.user, decision: mismatch ? 'CRITICAL_MISMATCH' : 'APPROVED', started_at: new Date(), completed_at: new Date(), notes: b.reason }); for (const f of fields)
     await insert(tx, 'document_review_fields', a.tenant, { review_id: r.id, extracted_field_id: f.id, field_definition_id: f.field_definition_id, field_code: f.field_code, original_cipher: f.original_cipher, corrected_cipher: encrypt(b.fields[f.field_code]), reason: b.reason }); await tx.updateTable('document_lead_matches').set({ status: 'SUPERSEDED', superseded_at: new Date() }).where('document_version_id', '=', id).where('superseded_at', 'is', null).execute(); const req = await tx.selectFrom('application_document_requirements').select('id').where('application_id', '=', app.id).where('document_type_id', '=', v.document_type_id).where('is_current', '=', true).executeTakeFirst(); requireValue(req, 'This document is no longer in the current checklist.'); await insert(tx, 'document_lead_matches', a.tenant, { document_id: v.document_id, document_version_id: id, application_id: app.id, requirement_id: req?.id, review_id: r.id, method: 'EXACT_PURCHASE_TYPE_REFERENCE_CUSTOMER_AMOUNT_V2', confidence: null, status: mismatch ? 'BLOCKED' : 'CONFIRMED', confirmed_by: mismatch ? null : a.user, confirmed_at: mismatch ? null : new Date() }); await invalidate(tx, a, app, false); await bump(tx, a, app); await audit(tx, a, mismatch ? 'CRITICAL_MATCH_BLOCKED' : 'EXACT_VERSION_CONFIRMED', app.id); return { decision: r.decision, error: mismatch ? 'Critical purchase/type/quote/reference/customer/amount mismatch. Upload a correct replacement; editing fields cannot override this.' : undefined }; }); }
-export async function documentRead(a: Actor, id: string, original = false) { return tenant(a.tenant, async (tx) => { await permission(tx, a, 'document.read'); const v = await tx.selectFrom('document_versions as v').innerJoin('documents as d', 'd.id', 'v.document_id').selectAll('v').select('d.application_id').where('v.id', '=', id).executeTakeFirst(); if (!v)
-    throw new NotFoundException(); await application(tx, a, v.application_id); requireValue(v.scan_status === 'CLEAN', 'This original remains quarantined.'); const bytes = objectRead(v.object_key, v.sha256); await audit(tx, a, original ? 'ORIGINAL_DOWNLOADED' : 'PREVIEW_VIEWED', v.application_id); return { bytes: original ? bytes : objectRead(v.preview_key), mime: original ? v.mime_type : 'image/png', name: v.file_name }; }); }
+export async function documentRead(a: Actor, id: string, original = false, page = 1) { return tenant(a.tenant, async (tx) => { await permission(tx, a, 'document.read'); const v = await tx.selectFrom('document_versions as v').innerJoin('documents as d', 'd.id', 'v.document_id').selectAll('v').select('d.application_id').where('v.id', '=', id).executeTakeFirst(); if (!v)
+    throw new NotFoundException(); await application(tx, a, v.application_id); requireValue(v.scan_status === 'CLEAN', 'This original remains quarantined.'); const bytes = objectRead(v.object_key, v.sha256); await audit(tx, a, original ? 'ORIGINAL_DOWNLOADED' : 'PREVIEW_VIEWED', v.application_id); let rendered:Buffer|undefined;
+    if(!original){requireValue(Number.isInteger(page)&&page>=1&&page<=(v.page_count||1),'Choose an available document page.');
+      if(page===1){requireValue(v.preview_key,'Inline preview unavailable. Download the original.');rendered=objectRead(v.preview_key);}
+      else {requireValue(v.mime_type==='application/pdf','Only PDFs have additional pages.');const key=uuid(),out=join(storage,key);try{await run('pdftoppm',['-f',String(page),'-l',String(page),'-singlefile','-scale-to','1400','-png',join(storage,v.object_key),out]);rendered=readFileSync(out+'.png');}finally{if(existsSync(out+'.png'))unlinkSync(out+'.png');}}
+    }
+    return { bytes: original ? bytes : rendered!, mime: original ? v.mime_type : 'image/png', name: v.file_name }; }); }

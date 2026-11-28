@@ -1,0 +1,57 @@
+/* Customer-only fit; shared action/stepper rules do not alter dashboard controls. */
+.workflow-stepper { padding: 5px 12px; gap: 12px; }
+.workflow-stepper button { min-height: 44px; padding: 6px 0; font-size: 14px; }
+.workflow-stepper button span { font-size: 12px; padding: 2px; }
+.workflow-stepper button:disabled { opacity: 1; color: #6b7c92; cursor: not-allowed; }
+.workflow-stepper button.selected { color: var(--blue); }
+.step-lock { width: 13px; height: 13px; flex-shrink: 0; }
+.workflow-actions { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 16px; align-items: start; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; min-height: 66px; margin: 12px 0 0; }
+.workflow-actions-secondary { min-width: 0; align-self: center; }
+.workflow-actions-primary { display: flex; justify-content: flex-end; }
+.workflow-actions-primary button { min-height: 44px; white-space: normal; }
+.vehicle-step>.workflow-actions { grid-column: 1/-1; margin: 0; }
+.workflow-actions .vehicle-continue { width: auto; margin: 0; }
+.review-page .workflow-actions { border: 0; padding: 0; min-height: 44px; }
+.customer-workspace { display: flex; flex-direction: column; min-height: calc(100dvh - var(--header-height,88px)); padding: 8px 28px 4px; }
+.customer-workspace .workspace-context { gap: 8px 20px; flex-wrap: nowrap; margin: 0 0 8px; min-height: 52px; }
+.customer-heading { margin-right: auto; min-width: 190px; }
+.customer-heading h1 { font-size: 25px; margin: 0; letter-spacing: -.5px; }
+.customer-heading small { font-size: 11px; line-height: 1.4; max-width: 330px; }
+.customer-workspace .workspace-context .field { font-size: 12px; gap: 2px; min-width: 235px; }
+.customer-workspace .workspace-context select { min-height: 38px; padding: 7px 10px; font-size: 14px; }
+.customer-workspace .workspace-context>small { flex: 0 1 210px; min-width: 120px; font-size: 11px; line-height: 1.5; }
+.customer-workspace .workflow-stepper { margin: 0 0 8px; }
+.customer-screen { display: flex; flex-direction: column; flex: 1; gap: 10px; min-width: 0; }
+.customer-screen .customer-lookup { padding: 10px 16px 0; margin: 0; }
+.customer-lookup .field { font-size: 13px; gap: 5px; }
+.customer-lookup-message { min-height: 21px; padding: 3px 0; }
+.customer-lookup-message p,.customer-lookup-message small { font-size: 12px; line-height: 1.5; margin: 0; }
+.customer-lookup-message .error { padding: 2px 6px; }
+.customer-summary { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 14px; align-items: stretch; }
+.customer-summary .card { padding: 12px 16px; margin: 0; border-radius: 13px; min-height: 304px; }
+.customer-panel-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 30px; margin-bottom: 10px; }
+.customer-panel-heading h2 { font-size: 18px; margin: 0; letter-spacing: -.3px; }
+.customer-panel-heading small,.customer-panel-heading .badge { margin-left: auto; font-size: 10px; }
+.customer-panel-heading .badge { padding: 4px 7px; }
+.customer-panel-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: #eaf1ff; color: var(--blue); }
+.customer-panel-icon svg { width: 18px; height: 18px; }
+.customer-financial-panel .customer-panel-icon { color: var(--teal); background: #e4f6f8; }
+.customer-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 18px; margin: 0; }
+.customer-field { display: grid; grid-template-columns: minmax(0,.95fr) minmax(0,1fr); gap: 8px; align-items: baseline; min-height: 28px; }
+.customer-field dt { font-size: 12px; line-height: 1.4; }
+.customer-field dd { font-size: 14px; line-height: 1.4; text-align: left; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.customer-field-wide { grid-column: 1/-1; grid-template-columns: minmax(0,.95fr) minmax(0,3.1fr); }
+.customer-financial-fields { display: flex; flex-direction: column; gap: 0; margin: 0; }
+.customer-financial-fields .customer-field { grid-template-columns: minmax(0,1fr) auto; padding: 10px 0; border-bottom: 1px solid #edf2f8; }
+.customer-financial-fields .customer-field:last-child { border: 0; }
+.customer-financial-fields dd { text-align: right; font-size: 17px; }
+.customer-screen>.workflow-actions { margin-top: auto; }
+.customer-profile-edit { margin: 0; }
+.customer-profile-edit>summary { font-size: 13px; min-height: 44px; }
+.customer-profile-edit form { padding-top: 14px; }
+.customer-profile-edit .form-grid { gap: 0 14px; }
+.customer-workspace>footer { padding: 6px 0 0; font-size: 10px; }
+@media(min-width:1700px) { .customer-workspace { padding: 18px 40px 8px; } .customer-summary .card { padding: 20px; } .customer-field { min-height: 32px; } }
+@media(max-width:1100px) { .customer-workspace .workspace-context { flex-wrap: wrap; } .customer-workspace .workspace-context>small { flex-basis: 100%; } .customer-summary { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); } .customer-fields { grid-template-columns: 1fr; } .customer-field-wide { grid-template-columns: minmax(0,.95fr) minmax(0,1fr); } }
+@media(max-width:900px) { .customer-workspace { min-height: calc(100dvh - 146px); padding: 16px 24px 8px; } .workflow-stepper button { flex-direction: row; font-size: 12px; } .workflow-stepper { gap: 6px; } .step-lock { width: 11px; } }
+@media(max-width:650px) { .customer-summary { grid-template-columns: minmax(0,1fr); } .customer-workspace { padding: 14px; } .customer-workspace .workspace-context { align-items: start; } .customer-heading { flex-basis: 100%; } .customer-workspace .workspace-context .field { width: 100%; } .customer-panel-heading h2 { font-size: 18px; } .workflow-actions { grid-template-columns: minmax(0,1fr); gap: 8px; } .workflow-actions-primary { justify-content: stretch; } .workflow-actions-primary button { width: 100%; } .workflow-stepper { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; padding: 6px; } .workflow-stepper button { flex-direction: column; min-height: 66px; font-size: 10px; gap: 2px; } .workflow-stepper .step-lock { width: 10px; height: 10px; } .customer-field dt { font-size: 13px; } .customer-profile-edit .form-grid { grid-template-columns: 1fr; } }

@@ -6,7 +6,7 @@ const cfg=JSON.parse(readFileSync('.local/bootstrap.json','utf8'));
 const evidence=process.env.DM_TEST_EVIDENCE_DIR||'test-results/customer-lookup-race-20261105';
 for(const [width,height,identifier] of [[390,844,'0000000001'],[768,1024,'000000000001'],[1440,900,'demoa0001a']] as const){
  test(`Customer lookup Enter key, errors and saved profile ${width}x${height}`,async({page,browserName})=>{
-  await page.setViewportSize({width,height});await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();
+  await page.setViewportSize({width,height});await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();
   await page.getByRole('button',{name:/New application/}).click();const input=page.getByLabel('Mobile Number / Aadhaar Number / PAN Number');await expect(input).toBeVisible();await expect(page.getByRole('heading',{name:'Customer Details',exact:true})).toBeVisible();await expect(input).toHaveAttribute('placeholder','Enter customer identifier and press Enter');
   await expect(page.locator('main input')).toHaveCount(1);await expect(page.getByLabel('Authorized branch')).toBeVisible();await expect(page.getByText('SYNTHETIC DEMO',{exact:true})).toBeVisible();
   for(const label of ['Customer path','Demonstration scenario'])await expect(page.getByLabel(label,{exact:true})).toHaveCount(0);
@@ -31,7 +31,7 @@ test('Customer profile correction stays versioned and renders input as text',asy
  const api=new Client();await api.login();const m=await api.request('/masters');
  const draft=await api.request('/applications',{scenarioId:m.scenarios.find((s:any)=>s.scenario_code==='SC04').id});
  await saveLookup(api,'0000000004',draft.id);
- await page.goto('/');await page.getByLabel('Demo username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();
+ await page.goto('/');await page.getByLabel('Username').fill('riya');await page.getByLabel('Password',{exact:true}).fill(cfg.demoPassword);await page.getByRole('button',{name:'Sign in to workspace'}).click();
  await expect(page.getByRole('heading',{name:'A clear view of your day.'})).toBeVisible();await page.goto(`/applications/${draft.id}?step=0`);
  await page.getByText('Edit profile details / view history',{exact:true}).click();
  const text='<img src=x onerror="globalThis.__dmXss=1">';await page.getByLabel('Address',{exact:true}).fill(text);

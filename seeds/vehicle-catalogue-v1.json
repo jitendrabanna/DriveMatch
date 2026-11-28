@@ -1,0 +1,562 @@
+{
+  "code": "VEHICLE_CATALOGUE",
+  "version": 1,
+  "classification": "SYNTHETIC_ONLY",
+  "records": [
+    {
+      "table": "vehicle_brands",
+      "key": "catalogue-hyundai",
+      "values": {
+        "code": "IND-HYUNDAI",
+        "name": "Hyundai"
+      }
+    },
+    {
+      "table": "dealer_brand_mappings",
+      "key": "catalogue-hyundai-branch",
+      "values": {
+        "branch_id": "@id:-main",
+        "brand_id": "@id:catalogue-hyundai"
+      }
+    },
+    {
+      "table": "vehicle_brands",
+      "key": "catalogue-honda",
+      "values": {
+        "code": "IND-HONDA",
+        "name": "Honda"
+      }
+    },
+    {
+      "table": "dealer_brand_mappings",
+      "key": "catalogue-honda-branch",
+      "values": {
+        "branch_id": "@id:-main",
+        "brand_id": "@id:catalogue-honda"
+      }
+    },
+    {
+      "table": "vehicle_brands",
+      "key": "catalogue-maruti",
+      "values": {
+        "code": "IND-MARUTI",
+        "name": "Maruti Suzuki"
+      }
+    },
+    {
+      "table": "dealer_brand_mappings",
+      "key": "catalogue-maruti-branch",
+      "values": {
+        "branch_id": "@id:-main",
+        "brand_id": "@id:catalogue-maruti"
+      }
+    },
+    {
+      "table": "vehicle_models",
+      "key": "catalogue-creta",
+      "values": {
+        "brand_id": "@id:catalogue-hyundai",
+        "code": "IND-CRETA",
+        "name": "Creta",
+        "category": "SUV",
+        "display_order": 1
+      }
+    },
+    {
+      "table": "vehicle_variants",
+      "key": "catalogue-creta-petrol",
+      "values": {
+        "model_id": "@id:catalogue-creta",
+        "code": "IND-CRETA-PETROL",
+        "name": "SX Premium",
+        "fuel": "Petrol",
+        "transmission": "Manual",
+        "seats": 5,
+        "model_year": 2026
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-creta-petrol-white",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-creta-petrol",
+        "version": 1,
+        "colour": "Atlas White",
+        "ex_showroom": "1700000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/creta-white.webp",
+        "colour_hex": "#edeff2"
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-creta-petrol-black",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-creta-petrol",
+        "version": 1,
+        "colour": "Titanium Black",
+        "ex_showroom": "1700000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/creta-black.webp",
+        "colour_hex": "#24272d"
+      }
+    },
+    {
+      "table": "vehicle_variants",
+      "key": "catalogue-creta-diesel",
+      "values": {
+        "model_id": "@id:catalogue-creta",
+        "code": "IND-CRETA-DIESEL",
+        "name": "SX Premium",
+        "fuel": "Diesel",
+        "transmission": "Manual",
+        "seats": 5,
+        "model_year": 2026
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-creta-diesel-white",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-creta-diesel",
+        "version": 1,
+        "colour": "Atlas White",
+        "ex_showroom": "1820000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/creta-white.webp",
+        "colour_hex": "#edeff2"
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-creta-diesel-black",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-creta-diesel",
+        "version": 1,
+        "colour": "Titanium Black",
+        "ex_showroom": "1820000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/creta-black.webp",
+        "colour_hex": "#24272d"
+      }
+    },
+    {
+      "table": "vehicle_models",
+      "key": "catalogue-city",
+      "values": {
+        "brand_id": "@id:catalogue-honda",
+        "code": "IND-CITY",
+        "name": "City",
+        "category": "Sedan",
+        "display_order": 2
+      }
+    },
+    {
+      "table": "vehicle_variants",
+      "key": "catalogue-city-petrol",
+      "values": {
+        "model_id": "@id:catalogue-city",
+        "code": "IND-CITY-PETROL",
+        "name": "V",
+        "fuel": "Petrol",
+        "transmission": "Manual",
+        "seats": 5,
+        "model_year": 2026
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-city-petrol-silver",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-city-petrol",
+        "version": 1,
+        "colour": "Lunar Silver Metallic",
+        "ex_showroom": "1400000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/city-silver.webp",
+        "colour_hex": "#a9b1b7"
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-city-petrol-blue",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-city-petrol",
+        "version": 1,
+        "colour": "Obsidian Blue Pearl",
+        "ex_showroom": "1400000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/city-blue.webp",
+        "colour_hex": "#273e60"
+      }
+    },
+    {
+      "table": "vehicle_models",
+      "key": "catalogue-swift",
+      "values": {
+        "brand_id": "@id:catalogue-maruti",
+        "code": "IND-SWIFT",
+        "name": "Swift",
+        "category": "Hatchback",
+        "display_order": 3
+      }
+    },
+    {
+      "table": "vehicle_variants",
+      "key": "catalogue-swift-petrol",
+      "values": {
+        "model_id": "@id:catalogue-swift",
+        "code": "IND-SWIFT-PETROL",
+        "name": "VXi",
+        "fuel": "Petrol",
+        "transmission": "Manual",
+        "seats": 5,
+        "model_year": 2026
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-swift-petrol-blue",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-swift-petrol",
+        "version": 1,
+        "colour": "Luster Blue",
+        "ex_showroom": "750000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/swift-blue.webp",
+        "colour_hex": "#2869a8"
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-swift-petrol-white",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-swift-petrol",
+        "version": 1,
+        "colour": "Pearl Arctic White",
+        "ex_showroom": "750000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/swift-white.webp",
+        "colour_hex": "#edf0f2"
+      }
+    },
+    {
+      "table": "vehicle_models",
+      "key": "catalogue-brezza",
+      "values": {
+        "brand_id": "@id:catalogue-maruti",
+        "code": "IND-BREZZA",
+        "name": "Brezza",
+        "category": "SUV",
+        "display_order": 4
+      }
+    },
+    {
+      "table": "vehicle_variants",
+      "key": "catalogue-brezza-petrol",
+      "values": {
+        "model_id": "@id:catalogue-brezza",
+        "code": "IND-BREZZA-PETROL",
+        "name": "ZXi",
+        "fuel": "Petrol",
+        "transmission": "Manual",
+        "seats": 5,
+        "model_year": 2026
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-brezza-petrol-silver",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-brezza-petrol",
+        "version": 1,
+        "colour": "Splendid Silver",
+        "ex_showroom": "1150000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/brezza-silver.webp",
+        "colour_hex": "#aeb6bd"
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-brezza-petrol-white",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-brezza-petrol",
+        "version": 1,
+        "colour": "Pearl Arctic White",
+        "ex_showroom": "1150000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/brezza-white.webp",
+        "colour_hex": "#edf0f2"
+      }
+    },
+    {
+      "table": "vehicle_models",
+      "key": "catalogue-dzire",
+      "values": {
+        "brand_id": "@id:catalogue-maruti",
+        "code": "IND-DZIRE",
+        "name": "Dzire",
+        "category": "Sedan",
+        "display_order": 5
+      }
+    },
+    {
+      "table": "vehicle_variants",
+      "key": "catalogue-dzire-petrol",
+      "values": {
+        "model_id": "@id:catalogue-dzire",
+        "code": "IND-DZIRE-PETROL",
+        "name": "ZXi",
+        "fuel": "Petrol",
+        "transmission": "Manual",
+        "seats": 5,
+        "model_year": 2026
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-dzire-petrol-blue",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-dzire-petrol",
+        "version": 1,
+        "colour": "Alluring Blue",
+        "ex_showroom": "900000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/dzire-blue.webp",
+        "colour_hex": "#2a496f"
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-dzire-petrol-white",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-dzire-petrol",
+        "version": 1,
+        "colour": "Arctic White",
+        "ex_showroom": "900000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/dzire-white.webp",
+        "colour_hex": "#edf0f2"
+      }
+    },
+    {
+      "table": "vehicle_models",
+      "key": "catalogue-baleno",
+      "values": {
+        "brand_id": "@id:catalogue-maruti",
+        "code": "IND-BALENO",
+        "name": "Baleno",
+        "category": "Hatchback",
+        "display_order": 6
+      }
+    },
+    {
+      "table": "vehicle_variants",
+      "key": "catalogue-baleno-petrol",
+      "values": {
+        "model_id": "@id:catalogue-baleno",
+        "code": "IND-BALENO-PETROL",
+        "name": "Zeta",
+        "fuel": "Petrol",
+        "transmission": "Manual",
+        "seats": 5,
+        "model_year": 2025
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-baleno-petrol-blue",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-baleno-petrol",
+        "version": 1,
+        "colour": "NEXA Blue",
+        "ex_showroom": "850000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/baleno-blue.webp",
+        "colour_hex": "#244b77"
+      }
+    },
+    {
+      "table": "vehicle_prices",
+      "key": "catalogue-baleno-petrol-white",
+      "values": {
+        "branch_id": "@id:-main",
+        "variant_id": "@id:catalogue-baleno-petrol",
+        "version": 1,
+        "colour": "Arctic White",
+        "ex_showroom": "850000.00",
+        "registration": "40000.00",
+        "insurance": "25000.00",
+        "accessories": "5000.00",
+        "other_charges": "2000.00",
+        "discount": "2000.00",
+        "valid_from": {
+          "daysFromInstallation": 0
+        },
+        "valid_to": {
+          "daysFromInstallation": 365
+        },
+        "source": "SIMULATED · Indian catalogue v1 · illustrative prices",
+        "image_path": "/vehicles/catalogue/baleno-white.webp",
+        "colour_hex": "#edf0f2"
+      }
+    }
+  ]
+}

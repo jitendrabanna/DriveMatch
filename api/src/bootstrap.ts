@@ -1,3 +1,4 @@
+import {loadCatalogueSeed,importCatalogueSeed} from './catalogue-seed.js';
 import {loadLookupSeed,importLookupSeed} from './lookup-seed.js';
 import {loadPresenterSeed,importPresenterSeed} from './presenter-seed.js';
 import {loadVehicleSeed,importVehicleSeed} from './vehicle-seed.js';
@@ -7,13 +8,14 @@ import { createHash,scryptSync } from 'node:crypto';
 import { readFileSync,readdirSync } from 'node:fs';
 import { Pool } from 'pg';
 import { loadSeed,importSeed,seedId } from './seed.js';
-import { loadRecipientSeed,importRecipientSeed } from './recipient-policy.js';
+import { loadRecipientSeed,importRecipientSeed,importAttachmentPolicy } from './recipient-policy.js';
 // Validate all fixture input before connecting to PostgreSQL.
 const {seed,sha256:seedHash}=loadSeed();
 const recipientSeed=loadRecipientSeed();
 const lookupSeed=loadLookupSeed();
 const presenterSeed=loadPresenterSeed(lookupSeed.seed);
 const vehicleSeed=loadVehicleSeed();
+const catalogueSeed=loadCatalogueSeed();
 const financeSeed=loadFinanceSeed();
 const bankDisplaySeed=loadBankDisplaySeed();
 const cfg=JSON.parse(readFileSync('/run/bootstrap.json','utf8'));
@@ -35,9 +37,11 @@ const pass=index?cfg.boundaryPassword:cfg.demoPassword,salt=createHash('sha256')
 await put('staff_credentials',tenantKey+'-credential',tenantKey,{user_id:id(tenantKey+'-user'),username:index?'boundary':'riya',password_hash:salt+':'+scryptSync(pass,salt,32).toString('hex')});
 await importSeed(c,tenantKey,seed,seedHash);
 await importRecipientSeed(c,tenantKey,recipientSeed);
+await importAttachmentPolicy(c,tenantKey,recipientSeed);
 await importLookupSeed(c,tenantKey,lookupSeed,cfg.key);
 await importPresenterSeed(c,tenantKey,presenterSeed,cfg.key);
 await importVehicleSeed(c,tenantKey,vehicleSeed);
+await importCatalogueSeed(c,tenantKey,catalogueSeed);
 await importFinanceSeed(c,tenantKey,financeSeed);
 await importBankDisplaySeed(c,tenantKey,bankDisplaySeed);
 }
