@@ -7,6 +7,7 @@ import {DashboardIcon} from './dashboard-icons';
 export type DashboardFilters = {bank: string; vehicle: string; from: string; to: string};
 type Row = {id: string; dm_reference?: string | null; draft_reference: string; full_name: string; masked_contact: string; scenario_code?: string; status: string; updated_at: string};
 type Props = {
+    title: 'Recent work' | 'Search purchases'; onNew: () => void;
     rows: Row[]; query: string; status: string; statuses: string[]; filters: DashboardFilters;
     banks: {id: string; name: string}[];
     vehicles: {variant_id: string; brand: string; model: string; variant: string}[];
@@ -17,7 +18,7 @@ type Props = {
     formatDate: (value: string) => string; statusLabel: (value: string) => string;
 };
 
-export function DashboardRecentWork(props: Props) {
+export function PurchaseSearch(props: Props) {
     const [expanded, setExpanded] = useState(true);
     const errorSummary = useRef<HTMLDivElement>(null);
     useEffect(() => { if (props.error) errorSummary.current?.focus(); }, [props.error]);
@@ -25,8 +26,9 @@ export function DashboardRecentWork(props: Props) {
     const canClear = !!(props.query || props.status || filterCount || props.page);
     const vehicles = props.vehicles.filter((v, i, all) => all.findIndex(other => other.variant_id === v.variant_id) === i);
     return <section className="card dashboard-recent-work" aria-labelledby="recent-work-title">
-        <div className="dashboard-panel-heading"><h2 id="recent-work-title">Recent work</h2>
-            <p>Search by reference, customer name or exact contact. Use filters to narrow results.</p>
+        <div className="dashboard-panel-heading"><div><h2 id="recent-work-title">{props.title}</h2>
+            <p>Search by reference, customer name or exact contact. Use filters to narrow results.</p></div>
+            <button type="button" className="purchase-new-action" onClick={props.onNew}><DashboardIcon name="plus"/>New application</button>
         </div>
         <div className="dashboard-toolbar">
             <label className="dashboard-search"><span className="dashboard-visually-hidden">Search reference, fictional name or exact demo contact</span>
@@ -46,7 +48,7 @@ export function DashboardRecentWork(props: Props) {
             <label className="field">Created through (IST)<input type="date" value={props.filters.to} onChange={e => props.onFilter('to', e.target.value)}/></label>
             <button type="button" className="secondary dashboard-clear" onClick={props.onClear} disabled={!canClear}>Clear filters</button>
         </div>
-        <div className="dashboard-results" role="region" aria-label="Recent work results" tabIndex={0} aria-busy={props.loading} onFocusCapture={event => {
+        <div className="dashboard-results" role="region" aria-label={props.title+' results'} tabIndex={0} aria-busy={props.loading} onFocusCapture={event => {
             const target = event.target;
             if (target instanceof HTMLElement && target.matches('a,button')) target.scrollIntoView({block: 'nearest', inline: 'nearest'});
         }}>

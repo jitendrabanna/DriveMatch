@@ -1,0 +1,41 @@
+/* Shared listing/workflow composition. Business panels retain their own styles. */
+.workspace-stage::before{content:none}
+.workspace-stage .workspace{padding:18px 28px 8px}
+.workspace-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;margin:0 0 18px;min-width:0;flex-shrink:0}
+.workspace-hero-content{min-width:0;display:flex;flex-direction:column;gap:12px}
+.workspace-hero-heading h1{font-size:30px;line-height:1.2;letter-spacing:-.6px;margin:0 0 8px}
+.workspace-hero-eyebrow{font-size:11px;letter-spacing:1px;font-weight:700;color:var(--teal);margin-bottom:10px}
+.workspace-hero-metadata{font-size:13px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.workspace-hero-metadata p{margin:0;font-size:15px;max-width:620px}
+.workspace-hero-status{margin-top:7px}
+.workspace-hero-status .badge{padding:5px 10px;font-size:11px}
+.workspace-hero-art{width:100%;aspect-ratio:2.15;min-height:210px;pointer-events:none;background-color:#f2f6fc;background-image:url('/scenery/workflow-consultation.webp');background-size:190% auto;background-position:right 22%;background-repeat:no-repeat;border-radius:12px;mask-image:linear-gradient(90deg,transparent,#000 2%,#000 98%,transparent)}
+.workspace-hero[data-art='home'] .workspace-hero-art{background-image:url('/scenery/home-vehicle-showroom-v2.webp');background-position:right 18%}
+.workspace-hero .workflow-stepper{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;padding:7px 8px;margin:0;background:#fff;overflow:visible;min-width:0}
+.workspace-hero .workflow-stepper:has(>button:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
+.workspace-hero .workflow-stepper button{flex-direction:column;justify-content:center;gap:4px;min-width:0;min-height:64px;font-size:13px;line-height:1.25;white-space:normal;padding:5px 3px;position:relative;overflow-wrap:normal}
+.workspace-hero .workflow-stepper button span{font-size:11px;min-width:24px;line-height:20px;padding:0}
+.workspace-hero .workflow-stepper .step-lock{position:absolute;right:4px;top:5px;width:11px;height:11px}
+.workspace-hero-notices{display:flex;flex-direction:column;gap:8px;min-width:0}
+.workspace-hero-notices:empty{display:none}
+.workspace-hero-notices :is(.error,.notice,.readiness-strip,.submission-saved){margin:0;padding:9px 12px;font-size:13px;line-height:1.4;width:100%;min-width:0;overflow-wrap:anywhere}
+.workspace-hero-notices .readiness-strip,.workspace-hero-notices .submission-saved{flex-wrap:wrap;min-height:40px;gap:6px 10px}
+.workspace-hero-notices .submission-saved span{margin:0;font-size:12px}
+.workspace-hero-notices .readiness-strip small{margin:0;font-size:12px}
+.workspace-hero-notices svg{width:18px;height:18px;flex-shrink:0}
+.workspace-hero-notices .review-blockers{margin:0}
+.workspace-hero-notices .blocker{font-size:13px;padding:9px 12px;margin:6px 0 0;white-space:normal;text-align:left}
+.workspace-hero-notices .progress{position:static;box-shadow:none;border-radius:8px;padding:9px 12px;font-size:13px}
+.dashboard-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.dashboard-panel-heading>div{min-width:0}
+.dashboard-panel-heading p{margin-bottom:0}
+.dashboard-panel-heading .purchase-new-action{white-space:nowrap;min-height:44px;flex-shrink:0}
+.purchase-new-action svg{width:18px;height:18px}
+.dashboard-results .dashboard-customer-name{overflow-wrap:anywhere}
+.dashboard-results .masked-contact{white-space:normal;overflow-wrap:anywhere}
+.history-step{flex:initial}
+@media(min-width:1700px){.workspace-hero{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.workspace-hero-art{min-height:225px}}
+@media(max-width:1200px){.workspace-stage .workspace{padding:16px 24px 8px}.workspace-hero{gap:20px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}.workspace-hero-heading h1{font-size:27px}.workspace-hero .workflow-stepper button{font-size:12px}.workspace-hero-art{min-height:190px}}
+@media(max-width:1100px){.workspace-hero{grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}.workspace-hero-art{justify-self:end;max-width:620px;min-height:0;aspect-ratio:2.6}.workspace-hero .workflow-stepper button{font-size:14px}.workspace-hero-content{gap:10px}}
+@media(max-width:900px){.app-header .identity{display:block;font-size:12px;white-space:normal;max-width:60%;margin-left:auto}.app-header .identity small{font-size:11px}.app-header .logout{margin-left:0}.app-header .brand,.app-header>.badge{flex-shrink:1}.workspace-stage .workspace{padding:14px 20px 8px}.dashboard-panel-heading{align-items:flex-start;flex-wrap:wrap}.workspace-hero-heading h1{font-size:26px}}
+@media(max-width:600px){.app-header .identity{order:3;margin:0;max-width:none;flex:1 1 65%;text-align:left}.app-header .logout{order:4}.workspace-stage .workspace{padding:12px 14px 8px}.workspace-hero .workflow-stepper,.workspace-hero .workflow-stepper:has(>button:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}.workspace-hero .workflow-stepper button{font-size:13px;min-height:64px}.workspace-hero-art{aspect-ratio:2.3}.dashboard-panel-heading{gap:12px}.dashboard-panel-heading .purchase-new-action{font-size:14px}.workspace-hero-metadata{font-size:12px}}

@@ -41,7 +41,7 @@ for(const [width,height] of [[1366,768],[1024,768],[768,1024],[390,844]]) {
         };
         const dashboardStyle=await page.locator('.dashboard-row-action').first().evaluate(styles);
         expect(dashboardStyle.background).toBe('rgb(34, 88, 213)');expect(dashboardStyle.color).toBe('rgb(255, 255, 255)');
-        const branch=await page.getByLabel('Authorized branch').inputValue();
+        const branch=(await(await page.request.get('/api/v1/session')).json()).branch;
         const writes:string[]=[];page.on('request',request=>{
             if(request.url().includes('/api/v1/')&&request.method()!=='GET')writes.push(request.method()+' '+new URL(request.url()).pathname);
         });
@@ -50,15 +50,15 @@ for(const [width,height] of [[1366,768],[1024,768],[768,1024],[390,844]]) {
             const data=await response.json();expect(data.rows.length).toBeGreaterThan(0);
             const saved=data.rows[0],reference=saved.dm_reference||saved.draft_reference;
             await page.goto('/leads?status='+status);
-            await expect(page.locator('.lead-row b')).toHaveText(data.rows.map((row:any)=>row.dm_reference||row.draft_reference));
+            await expect(page.locator('.dashboard-reference')).toHaveText(data.rows.map((row:any)=>row.dm_reference||row.draft_reference));
             await expect(page.locator('aside nav button.active')).toHaveText(/Leads/);
-            await expect(page.getByLabel('Authorized branch')).toHaveValue(branch);
+            expect((await(await page.request.get('/api/v1/session')).json()).branch).toBe(branch);
             await expect(page.locator('.workspace-stage')).toHaveAttribute('data-scene','workflow');
-            const row=page.locator('.lead-row').first(),visual=row.locator('.record-action');
+            const row=page.locator('[data-purchase-id]').first(),visual=row.locator('.record-action');
             await expect(visual).toHaveText(action);
             expect(await visual.evaluate(styles)).toEqual(dashboardStyle);
-            await expect(row.locator('button,a,[tabindex]')).toHaveCount(0); // One native row button, no nested interactive control.
-            await row.focus();await expect(row).toBeFocused();await expect(visual).toBeInViewport();
+            await expect(visual.locator('button,a,[tabindex]')).toHaveCount(0); // One semantic action; never nested controls.
+            await visual.focus();await expect(visual).toBeFocused();await expect(visual).toBeInViewport();
             const bounds=await visual.boundingBox();expect(bounds!.height).toBeGreaterThanOrEqual(44);
             expect(bounds!.x).toBeGreaterThanOrEqual(0);expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width);
             expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
@@ -68,9 +68,9 @@ for(const [width,height] of [[1366,768],[1024,768],[768,1024],[390,844]]) {
                 await visual.click(); // Clicking the visible action retains the existing row navigation.
             } else await page.keyboard.press('Enter');
             await expect(page).toHaveURL(new RegExp('/applications/'+saved.id+'$'));
-            await expect(page.locator('.purchase-savebar,.documents-context-heading,.vehicle-context-heading,.finance-context-heading,.review-context-heading')).toContainText(reference);
+            await expect(page.locator('.workspace-hero-metadata')).toContainText(reference);
             await page.goBack();await expect(page).toHaveURL(new RegExp('/leads\\?status='+status+'$'));
-            await page.reload();await expect(page.locator('.lead-row').first().locator('.record-action')).toHaveText(action);
+            await page.reload();await expect(page.locator('[data-purchase-id]').first().locator('.record-action')).toHaveText(action);
         }
         expect(writes).toEqual([]);
         writeFileSync(`${evidence}/${browserName}-actions-${width}x${height}.json`,JSON.stringify({width,height,branch,dashboardStyle,businessWrites:writes},null,2));
@@ -134,13 +134,13 @@ for(const [width,height] of [[1366,768],[1920,1080],[1024,768],[768,1024],[390,8
 test('DASHCTL02 real filters individually/combined, IST dates, collapse, pagination and clear',async({page,browserName})=>{
     await page.setViewportSize({width:1440,height:900});await login(page);
     const writes:string[]=[];page.on('request',r=>{if(r.url().includes('/api/v1/')&&r.method()!=='GET')writes.push(r.method()+' '+new URL(r.url()).pathname);});
-    const branch=await page.getByLabel('Authorized branch').inputValue();
+    const branch=(await(await page.request.get('/api/v1/session')).json()).branch;
     const initial=await currentRows(page), master=await(await page.request.get('/api/v1/masters')).json();
     expect(initial.hasMore).toBe(true);
     await page.getByRole('button',{name:'Next',exact:true}).click();await currentRows(page,{page:'1'});await expect(page.getByText('Page 2',{exact:true})).toBeVisible();
     const name=initial.rows[0].full_name;
     await page.getByLabel(searchLabel).fill(name);await currentRows(page,{q:name});await expect(page.getByText('Page 1',{exact:true})).toBeVisible();await clear(page);
-    await page.getByRole('combobox',{name:'Status',exact:true}).selectOption('SUBMITTED');await currentRows(page,{status:'SUBMITTED'});await page.reload();await currentRows(page,{status:'SUBMITTED'});await clear(page);
+    await page.getByRole('combobox',{name:'Status',exact:true}).selectOption('SUBMITTED');await expect(page).toHaveURL(/status=SUBMITTED/);await currentRows(page,{status:'SUBMITTED'});await page.reload();await expect(page.getByRole('combobox',{name:'Status',exact:true})).toHaveValue('SUBMITTED');await currentRows(page,{status:'SUBMITTED'});await clear(page);
     const bank=master.banks[0].id, vehicle=master.prices[0].variant_id;
     await page.getByRole('combobox',{name:'Bank',exact:true}).selectOption(bank);await currentRows(page,{bank});await clear(page);
     await page.getByRole('combobox',{name:'Vehicle',exact:true}).selectOption(vehicle);await currentRows(page,{vehicle});await clear(page);
@@ -158,7 +158,7 @@ test('DASHCTL02 real filters individually/combined, IST dates, collapse, paginat
     await clear(page);await expect(page.getByLabel(searchLabel)).toHaveValue('');await expect(page.getByRole('combobox',{name:'Status',exact:true})).toHaveValue('');
     for(const label of ['Bank','Vehicle'])await expect(page.getByRole('combobox',{name:label,exact:true})).toHaveValue('');
     for(const label of ['Created from (IST)','Created through (IST)'])await expect(page.getByLabel(label,{exact:true})).toHaveValue('');
-    await expect(page.getByLabel('Authorized branch')).toHaveValue(branch);
+    expect((await(await page.request.get('/api/v1/session')).json()).branch).toBe(branch);
     await page.getByLabel(searchLabel).fill('no-match-dashboard-controls');await currentRows(page,{q:'no-match-dashboard-controls'});await expect(page.getByText('No purchases match this view. Create an application to begin.')).toBeVisible();
     expect(writes).toEqual([]);writeFileSync(`${evidence}/${browserName}-filter-evidence.json`,JSON.stringify({branch,bank,vehicle,day,combined,initialCount:initial.rows.length,hasMore:initial.hasMore,fromRows:from.rows.length,throughRows:through.rows.length,businessWrites:writes},null,2));
 });
@@ -217,9 +217,9 @@ test('DASHCTL04 saved Resume/View actions keep the application route and theme',
         const row=data.rows[0], reference=row.dm_reference||row.draft_reference;
         await page.getByRole('button',{name:`${action} ${reference}`,exact:true}).click();
         await expect(page).toHaveURL(new RegExp('/applications/'+row.id+'$'));await expect(page.locator('.workspace-stage')).toHaveAttribute('data-scene','workflow');
-        await expect(page.locator('.purchase-savebar,.documents-context-heading,.vehicle-context-heading,.finance-context-heading,.review-context-heading')).toContainText(reference);
+        await expect(page.locator('.workspace-hero-metadata')).toContainText(reference);
         if(status==='SUBMITTED')await expect(page.getByRole('button',{name:'Submit to Dealer CRM',exact:true})).toHaveCount(0);
-        await page.reload();await expect(page.locator('.purchase-savebar,.documents-context-heading,.vehicle-context-heading,.finance-context-heading,.review-context-heading')).toContainText(reference);
+        await page.reload();await expect(page.locator('.workspace-hero-metadata')).toContainText(reference);
         await page.locator('aside').getByRole('button',{name:/Dashboard/}).click();await currentRows(page);
     }
 });
@@ -227,7 +227,7 @@ test('DASHCTL04 saved Resume/View actions keep the application route and theme',
 for(const [width,height] of [[1366,768],[768,1024]]) {
     test(`DASHCTL06 signed-in root restores the compact dashboard ${width}x${height}`,async({page,browserName})=>{
         await page.setViewportSize({width,height});await login(page);
-        const branch=await page.getByLabel('Authorized branch').inputValue();
+        const branch=(await(await page.request.get('/api/v1/session')).json()).branch;
         const writes:string[]=[];
         page.context().on('request',r=>{if(r.url().includes('/api/v1/')&&r.method()!=='GET')writes.push(r.method()+' '+new URL(r.url()).pathname);});
         // Reopening the bookmarked base URL with an existing session used to
@@ -239,7 +239,7 @@ for(const [width,height] of [[1366,768],[768,1024]]) {
         await expect(page.locator('.lead-row')).toHaveCount(0);
         await expect(page.locator('aside nav button[aria-current=page]')).toHaveText(/Dashboard/);
         await expect(page.locator('.workspace-stage')).toHaveAttribute('data-scene','home');
-        await expect(page.getByLabel('Authorized branch')).toHaveValue(branch);
+        expect((await(await page.request.get('/api/v1/session')).json()).branch).toBe(branch);
         await expect(page.getByRole('columnheader')).toHaveText(['Reference','Customer','Status','Date/time (IST)','Action']);
         await page.reload();await currentRows(page,{status:'LEAD_CREATED'});
         const row=data.rows[0],reference=row.dm_reference||row.draft_reference;
@@ -248,12 +248,12 @@ for(const [width,height] of [[1366,768],[768,1024]]) {
         await page.screenshot({path:`${evidence}/${browserName}-root-restored-${width}x${height}.png`,fullPage:true});
         await page.getByRole('button',{name:`Resume ${reference}`,exact:true}).click();
         await expect(page).toHaveURL(new RegExp('/applications/'+row.id+'$'));
-        await expect(page.locator('.purchase-savebar,.documents-context-heading,.vehicle-context-heading,.finance-context-heading,.review-context-heading')).toContainText(reference);
+        await expect(page.locator('.workspace-hero-metadata')).toContainText(reference);
         await page.goBack();await expect(page).toHaveURL(/\/dashboard\?status=LEAD_CREATED$/);await currentRows(page,{status:'LEAD_CREATED'});
         const reopened=await page.context().newPage();await reopened.goto('/');
         await expect(reopened).toHaveURL(/\/dashboard$/);
         await expect(reopened.locator('.dashboard-kpi-strip')).toHaveCount(1);
-        await expect(reopened.getByLabel('Authorized branch')).toHaveValue(branch);await reopened.close();
+        expect((await(await reopened.request.get('/api/v1/session')).json()).branch).toBe(branch);await reopened.close();
         expect(writes).toEqual([]);
         await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page).toHaveURL(/\/$/);
         await page.reload();await expect(page.getByLabel('Username')).toBeVisible();

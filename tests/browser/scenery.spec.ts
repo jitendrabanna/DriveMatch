@@ -18,7 +18,7 @@ async function noOverflow(page: Page) {
 async function scene(page: Page, name: string) {
     await expect(page.locator('.workspace-stage')).toHaveAttribute('data-scene', name);
     const url = name === 'home' ? 'home-vehicle-showroom-v2.webp' : 'workflow-consultation.webp';
-    expect(await page.locator('.workspace-stage').evaluate(e => getComputedStyle(e, '::before').backgroundImage)).toContain(url);
+    expect(await page.locator('.workspace-hero-art').evaluate(e => getComputedStyle(e).backgroundImage)).toContain(url);
 }
 async function shot(page: Page, browser: string, name: string) {
     await page.evaluate(() => window.scrollTo(0, 0));

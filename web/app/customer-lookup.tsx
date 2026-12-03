@@ -7,9 +7,9 @@ import {normalizeCustomerIdentifier,invalidIdentifierMessage,customerLookupUnava
 
 type RecordData=Record<string,any>;
 type RequestOptions={signal:AbortSignal};
-type Props={busy:boolean;readOnly?:boolean;initialData?:RecordData;secondaryAction?:ReactNode;onLookup:(identifier:string,options:RequestOptions)=>Promise<RecordData>;onReset?:()=>void;onContinue:(result:RecordData,key:string)=>Promise<void>};
+type Props={busy:boolean;readOnly?:boolean;initialData?:RecordData;secondaryAction?:ReactNode;onLookup:(identifier:string,options:RequestOptions)=>Promise<RecordData>;onReset?:()=>void;onPreviewName?:(name:string|null)=>void;onContinue:(result:RecordData,key:string)=>Promise<void>};
 
-export function CustomerLookup({busy,readOnly=false,initialData,secondaryAction,onLookup,onReset,onContinue}:Props) {
+export function CustomerLookup({busy,readOnly=false,initialData,secondaryAction,onLookup,onReset,onPreviewName,onContinue}:Props) {
  const [identifier,setIdentifier]=useState(initialData?.savedSelection?.identifier||''),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[result,setResult]=useState<RecordData|null>(initialData?.customerReady?initialData:null),[error,setError]=useState(''),[fieldError,setFieldError]=useState('');
  const input=useRef<HTMLInputElement>(null);
  const generation=useRef(0),active=useRef<AbortController|null>(null),inFlight=useRef(false),committing=useRef(false),operation=useRef(''),edited=useRef(false),errorSummary=useRef<HTMLParagraphElement>(null);
@@ -21,13 +21,13 @@ export function CustomerLookup({busy,readOnly=false,initialData,secondaryAction,
   if(committing.current)return;
   edited.current=true;operation.current='';
   generation.current++;active.current?.abort();active.current=null;inFlight.current=false;
-  setIdentifier(value);setResult(null);setError('');setFieldError('');setLoading(false);onReset?.();
+  setIdentifier(value);setResult(null);setError('');setFieldError('');setLoading(false);onReset?.();onPreviewName?.(null);
  };
  const lookup=async()=>{
   // Synchronous guard covers repeated Enter before React renders disabled state.
   if(readOnly||busy||inFlight.current||committing.current)return;
   edited.current=true;operation.current='';
-  setResult(null);setError('');setFieldError('');onReset?.();
+  setResult(null);setError('');setFieldError('');onReset?.();onPreviewName?.(null);
   const normalized=normalizeCustomerIdentifier(identifier);
   if(!normalized){setFieldError(invalidIdentifierMessage);return;}
   inFlight.current=true;const request=++generation.current,controller=new AbortController();active.current=controller;
@@ -36,7 +36,7 @@ export function CustomerLookup({busy,readOnly=false,initialData,secondaryAction,
    const found=await onLookup(identifier,{signal:controller.signal});
    if(request!==generation.current||controller.signal.aborted)return;
    if(!found.customerReady||!found.sourceProfileId||!found.financialProfile||!found.selection)throw new Error('The required customer profile could not be loaded. Retry the lookup before continuing.');
-   setResult(found);
+   setResult(found);onPreviewName?.(found.customer?.name||null);
   } catch(cause) {
    if(request===generation.current&&!controller.signal.aborted){
     const failure=cause as {status?:number;message?:string;fields?:Record<string,string>};
